@@ -1,0 +1,468 @@
+{
+ "profile": "Agent messaging by host name: a DIDComm v2.1 profile",
+ "version": 1,
+ "now": 1796126400,
+ "receiver": "bob",
+ "parties": {
+  "alice": {
+   "host": "alice.example",
+   "did": "did:web:alice.example",
+   "signing": {
+    "kid": "did:web:alice.example#sig-1",
+    "public": "5gjHJeAaYE5WkbL8J5AH8YZjLGvqH-0sqthzxD453eg",
+    "private": "uGg9M72DMpJitOKb9nW8m66Bb2hAP2ZKktdRK1V_wR8"
+   },
+   "encryption": {
+    "kid": "did:web:alice.example#enc-1",
+    "public": "ECVvbaaqbHkfkoe2cbYx2CeipqZEWYdz1IM7rUdXnn0",
+    "private": "dWUNszaPh5bD2bMxTVpAGkydwZD24uR_ia_h9TFrxDM"
+   },
+   "did_document": {
+    "@context": [
+     "https://www.w3.org/ns/did/v1",
+     "https://w3id.org/security/suites/jws-2020/v1"
+    ],
+    "id": "did:web:alice.example",
+    "verificationMethod": [
+     {
+      "id": "did:web:alice.example#sig-1",
+      "type": "JsonWebKey2020",
+      "controller": "did:web:alice.example",
+      "publicKeyJwk": {
+       "kty": "OKP",
+       "crv": "Ed25519",
+       "x": "5gjHJeAaYE5WkbL8J5AH8YZjLGvqH-0sqthzxD453eg"
+      }
+     },
+     {
+      "id": "did:web:alice.example#enc-1",
+      "type": "JsonWebKey2020",
+      "controller": "did:web:alice.example",
+      "publicKeyJwk": {
+       "kty": "OKP",
+       "crv": "X25519",
+       "x": "ECVvbaaqbHkfkoe2cbYx2CeipqZEWYdz1IM7rUdXnn0"
+      }
+     }
+    ],
+    "authentication": [
+     "did:web:alice.example#sig-1"
+    ],
+    "assertionMethod": [
+     "did:web:alice.example#sig-1"
+    ],
+    "keyAgreement": [
+     "did:web:alice.example#enc-1"
+    ],
+    "service": [
+     {
+      "id": "did:web:alice.example#didcomm",
+      "type": "DIDCommMessaging",
+      "serviceEndpoint": {
+       "uri": "https://alice.example/.well-known/didcomm",
+       "accept": [
+        "didcomm/v2"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "bob": {
+   "host": "bob.example",
+   "did": "did:web:bob.example",
+   "signing": {
+    "kid": "did:web:bob.example#sig-1",
+    "public": "kyLLSWZCxaL9O-cfjXpf9RZcCKH_Q9Uzon7maV8FCcw",
+    "private": "6IhwyG3lg6ALdA4IDbW1E3mr6EWGraWJyhzSVLWYdUo"
+   },
+   "encryption": {
+    "kid": "did:web:bob.example#enc-1",
+    "public": "X2eNSQlY2rKEg-yY655Y6QA-2tGNo1nwINXbMehb72I",
+    "private": "KurLFpEq982y7v1hZOtS-8iP2NMNR2iw7ICEvbY5XhY"
+   },
+   "did_document": {
+    "@context": [
+     "https://www.w3.org/ns/did/v1",
+     "https://w3id.org/security/suites/jws-2020/v1"
+    ],
+    "id": "did:web:bob.example",
+    "verificationMethod": [
+     {
+      "id": "did:web:bob.example#sig-1",
+      "type": "JsonWebKey2020",
+      "controller": "did:web:bob.example",
+      "publicKeyJwk": {
+       "kty": "OKP",
+       "crv": "Ed25519",
+       "x": "kyLLSWZCxaL9O-cfjXpf9RZcCKH_Q9Uzon7maV8FCcw"
+      }
+     },
+     {
+      "id": "did:web:bob.example#enc-1",
+      "type": "JsonWebKey2020",
+      "controller": "did:web:bob.example",
+      "publicKeyJwk": {
+       "kty": "OKP",
+       "crv": "X25519",
+       "x": "X2eNSQlY2rKEg-yY655Y6QA-2tGNo1nwINXbMehb72I"
+      }
+     }
+    ],
+    "authentication": [
+     "did:web:bob.example#sig-1"
+    ],
+    "assertionMethod": [
+     "did:web:bob.example#sig-1"
+    ],
+    "keyAgreement": [
+     "did:web:bob.example#enc-1"
+    ],
+    "service": [
+     {
+      "id": "did:web:bob.example#didcomm",
+      "type": "DIDCommMessaging",
+      "serviceEndpoint": {
+       "uri": "https://bob.example/.well-known/didcomm",
+       "accept": [
+        "didcomm/v2"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "carol": {
+   "host": "carol.example",
+   "did": "did:web:carol.example",
+   "signing": {
+    "kid": "did:web:carol.example#sig-1",
+    "public": "a_t8gPWnJsvPkLLgmbtskWfoS91hwcfy_1AfED62JDY",
+    "private": "elgAcOaqISgPvA_hhoHQx4n0-OP3_SEUyte2Wg3frko"
+   },
+   "encryption": {
+    "kid": "did:web:carol.example#enc-1",
+    "public": "GHrwXOOe4fs_2yOXqWG3PUK3h0D6ITC_eA6TK7IGShk",
+    "private": "fJoSE6DIWLmaciV1IOsEu_oM2EMkkA4HfdsfEn7XTuw"
+   },
+   "did_document": {
+    "@context": [
+     "https://www.w3.org/ns/did/v1",
+     "https://w3id.org/security/suites/jws-2020/v1"
+    ],
+    "id": "did:web:carol.example",
+    "verificationMethod": [
+     {
+      "id": "did:web:carol.example#sig-1",
+      "type": "JsonWebKey2020",
+      "controller": "did:web:carol.example",
+      "publicKeyJwk": {
+       "kty": "OKP",
+       "crv": "Ed25519",
+       "x": "a_t8gPWnJsvPkLLgmbtskWfoS91hwcfy_1AfED62JDY"
+      }
+     },
+     {
+      "id": "did:web:carol.example#enc-1",
+      "type": "JsonWebKey2020",
+      "controller": "did:web:carol.example",
+      "publicKeyJwk": {
+       "kty": "OKP",
+       "crv": "X25519",
+       "x": "GHrwXOOe4fs_2yOXqWG3PUK3h0D6ITC_eA6TK7IGShk"
+      }
+     }
+    ],
+    "authentication": [
+     "did:web:carol.example#sig-1"
+    ],
+    "assertionMethod": [
+     "did:web:carol.example#sig-1"
+    ],
+    "keyAgreement": [
+     "did:web:carol.example#enc-1"
+    ],
+    "service": [
+     {
+      "id": "did:web:carol.example#didcomm",
+      "type": "DIDCommMessaging",
+      "serviceEndpoint": {
+       "uri": "https://carol.example/.well-known/didcomm",
+       "accept": [
+        "didcomm/v2"
+       ]
+      }
+     }
+    ]
+   }
+  }
+ },
+ "accepted": [
+  {
+   "name": "codec-a256cbc-hs512",
+   "description": "What the codec sends: general JWS, A256CBC-HS512.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiTmdSN3ZrbDFQdWc3NjJFRVI1X0JiZi0tbmhZTjJHRW4tRkNoN1B5UFNrVSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"5fFSFxMGyQ5H8_05_zyFk-7KGgTtcOnk5TEJ9pBRdge_FiyAs7hzJWzkTQWejtOotSx8xinmD-PpnjtqjrHjQfrZYzop8eZ4\"}],\"iv\":\"BD4eyJ5LATS1z9kfYUa0sQ\",\"ciphertext\":\"hzzQxXs7lgJQSqzXatWH0Ak5HzKgoNlSOW9jAzWkOqpK8wKq7vBRmM1ZCjrBXkztQeE7REoChdy8nxm3QtBT50e6PQTYGk3W3qbYfQSViNnR4TQLr9UDxekLLnaf8ZKYDLO6QD5U0UuHTNfoyvyinwo6GvDQQ4PkOW_-eUyPpPdebBb4UIYTvbS7gPdKt5CaX_mB3QpHRL8ZU0pr44xAb3s-Mr346AS8AayQAxEvOdnYCNLZKeSHrrwGGr5gkmRg8Z2-rjjUI7xYc8QCkFVSwvQN6bENBMLJRI3szhffgAEHEjbNcPrN7JN2FzpQ-gRQPImrF3rJ-dNmvyo50EJcRosrSVl6s4aIwPSVcz2_hb1UCMc9GyUBJbSriSUGH914q-NGJCXosSFu82FJGE-qy3sonH1Y3fkzuE1lZBFHdBqPo7dRl-iiK2PrHTnRM0PwayDgVzUIlnaxnAT_w9VkRak8L0VDJI1OBWc_VZdHRsSRmcrZqHoKbUlSQBg-HbOdQ0z-ftxh7IJnKyRRp8tcqwjVq7gwLwLJHolIXeBVmfPLqs960rhu1ezEB-QOWCR8CR3gaCA-NbriWqm1xWe3mUis7ls1-STlcoQuwQOK71ntoMZAfkKcIGlrJPx1glr6SUgtUi6su8lgYZMvnfwBXlYSFEWgK4yO_aDVSVaye5a1ls1-lcY3FE2nVTrej3B8NCsDJy_c9b4cE9k9SdhxhHFBRjqoQJQKHj6lfrdHmzyrHZb-aZq-CXpTEGdxj-bXyasHhg3La4cR-Dpf1a7GxdPnkvyt6SS0lp3DUA4rhLh93TnTtyxYf1szwltC0lEtHJg-OFWq8O5hTKIYPSFwLwya2txPyCWPkk1RksQ32ImRFw8oKhdWQ9sH08-Dy_RSA6kTyG5WUwhpMKakmur7-Q\",\"tag\":\"TopjrXq8gGHFVTYnspygMOBERdtadotxbzyKbQMm3HI\"}",
+   "message": {
+    "id": "F9LD_5isezydr-GAzbmJ2g",
+    "typ": "application/didcomm-plain+json",
+    "type": "https://didcomm.org/basicmessage/2.0/message",
+    "from": "did:web:alice.example",
+    "to": [
+     "did:web:bob.example"
+    ],
+    "created_time": 1796126340,
+    "expires_time": 1796731140,
+    "body": {
+     "content": "Sealed by the reference codec with A256CBC-HS512."
+    }
+   }
+  },
+  {
+   "name": "codec-a256gcm",
+   "description": "What the codec sends: general JWS, A256GCM.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2R0NNIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiVktmc25PNDViQjZZUnBEazJTM3NOMVhQNHV1TGdvR3o1U3hwUENCbVR5cyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"gdOIwXpCNFz0duPSPyLrbOaFo7QhUnqJNLzEXJM-TaSlZ5Cqb9vyZQ\"}],\"iv\":\"74Djaob6uxaMs8Ko\",\"ciphertext\":\"HEDC-al839VjgIzcrKL2aP5iSdwS1WWB10IfDvpqM2XTIulQif2aDcNWIrZ81doTu0D6Tl_Zz1vS6evujGMaNqzI-ngkOGqTaskImC7AiCfSM5St53Imt1crmIZLdG3rFFhJO4n3Z6qeorJjiwcnrpr_EMAwoN1ErrcWwsW9uqe1ge0-yFGo4k-VfZt9NDMZf1UvRDfZ6lDHFounuCKe4sKx88KadXj4_euxlm0_WSxaU_e3Cr1KlnTlPVoxLUbiPwTj4crYOj6ucx3urOzC6e_-vrOSZzjY9t-3_1wrIHqUPWHQbF8uXPWZ3oIng85OUYZVSY68S4JM6LjXsjfPDGjC2HqUysln78efwLCngpQH7izy4y74vBcusK8Nn-S7l85h8nsI6CL6-0jLiPAHvSNMCclbu-dVJTdi3WW_Q6DOh9xroyz3D-_3X6KX4uQ7_bP9wXZPXF2cwKFYS4U68NocA5-rB-5KFwB60HR8_Ho9yw9ALyfiSUuJUr6QfMfE94U_HMiLlFoNbgRBLRIyAm9X36ppwdA0h4PnpVcO2RRikqGt9YTwaaH4IZxu_CwrBnqnbToZIUrN21POPl7xd237taZceRaWn1leq5T8YA811LOfphSkfP-ZzLRDTRVeyFdq54bsx89w7k1UA1NQ6m8iCDDGpbv4PmpaGHAbbK-Q1LPNtfGWeGl3_i29QyyU0OOgVdGEVw4kBHrIfZiyXPduAGxTgyKyp7PRS8Gu0BrkYBUquVbtRdYZ_Mive2r7xY-bF6B79fdygrfzrdCYtr3pEa06KhW8xp3zLiOhRNOa_s1raByK3Pb3Iv0giwGX6mMC2dm2X7-hRLpKDYUe0pfKLa3NNEDtWQKk9esYiWedUc8AqVoTdGoNrrkDaA\",\"tag\":\"S0qtXcYPah_Slp6Fe9Qejg\"}",
+   "message": {
+    "id": "J2IVUV78d8H0ErK9I0YBmQ",
+    "typ": "application/didcomm-plain+json",
+    "type": "https://didcomm.org/basicmessage/2.0/message",
+    "from": "did:web:alice.example",
+    "to": [
+     "did:web:bob.example"
+    ],
+    "created_time": 1796126340,
+    "expires_time": 1796731140,
+    "body": {
+     "content": "Sealed by the reference codec with A256GCM."
+    }
+   }
+  },
+  {
+   "name": "xc20p-epk-beside-kid",
+   "description": "The shape of the Askar-backed didcomm-messaging library.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJYQzIwUCIsImFwdiI6ImtDNTVzbGtzemtzMGdFLUNOSDJDWUdUaXNtSktoekVrNmZ5T18tT09tencifQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\",\"epk\":{\"kty\":\"OKP\",\"crv\":\"X25519\",\"x\":\"dxWagqxrKE7WEM0Wi_2pcYSLSOrGWXX8R03WjrZCm3k\"}},\"encrypted_key\":\"UD-pr4XVq7Z64jdQoFmOBJDem4dpUjNh5_Ko-XTfrpaEKltly8Kcyg\"}],\"ciphertext\":\"rn7eTJ_hDsr-6WsUC_FUZW1uYrPOKmnrTRca0vOAx98C0ZF3M55qxp6GSjGE62j84cyGgDvKjzFDD2nqkZ2yDJ_VGND7l0t0-YqHuvrnktGM6xMJZFMxHLahRH7sOki9_rGp9cyEz8_RHVTLoB9UwccCa3i5rQPJsfE8yGv2qdRfSYUHa3rEjlX7DdhdQJCyX83nly6hcADr7VSxRDqROLjR38yEgg_Un8UKA4-1W8MOA82BL008MjZ6XM44sHorXAuypbLUtbkr5pqcpfHNLnR3Fen_W08PugqQJ1tTlDVyQCdDrKrlzN02_Nq1rxnXDXRkeoahU3EG4Ur-mW_pyIfaJUvRyKCEKP0gqv01NXmLJauFg09vWswOO8wu9qx2_Iw8QUbb17YEvxz5SB5FX0mFPHLm1ipDvidfCunJtlpUmJuu4y7SXVVYurkJ9uunqGTNaBqnFU9yY_QktVkwdWGP_2Ut6k7Hq8HTLiLsFpABx75UHMA2FsJnaBkN-sTTNsQNYpkX9qT-Y6AL_bNVSR6AGk0v3YWU5Cd-RVOR7ER9xpW-wBMNS4sPlKONV528YXBw8qGiCOQBeV8XtgnrqYu2Mruk_1USpvU2MumcmV5EK0uIqskuOXU0EFtPZq12MhUkJ3BTMU0ha5gyC-tWFGz0-SYqXGD7OPZzBvdh89W0TKrBjF_4YsfegT7Xlj_8PJW6gM1LDlwEFNj8J0p1xF8n7LUSlX6egzqTcANC8v5lNNEHahF-ub-B1OhlPCvA440Sv9PyUWVlVQPnUBmEov6NCDdWWvyHINocEu09sKLE-qriTNx7F4E6BjLGtaVNK-VdRAWjarcsV407B7xhSpv6UZmBlCUiO74ISnlBL_SFTCss-X4ur0b4OUeroNfkJjQhGvgjhoFy0Q\",\"tag\":\"4HD7zsIhu4FYjsnjBt0fCg\",\"iv\":\"5vAll29ieicT5kmSE82AS1Q8Ps8S5Jdv\"}",
+   "message": {
+    "id": "D0LCRuETEB03c-UH3RtPRw",
+    "typ": "application/didcomm-plain+json",
+    "type": "https://didcomm.org/basicmessage/2.0/message",
+    "from": "did:web:alice.example",
+    "to": [
+     "did:web:bob.example"
+    ],
+    "created_time": 1796126340,
+    "expires_time": 1796731140,
+    "body": {
+     "content": "XC20P, the ephemeral key beside the recipient's kid."
+    }
+   }
+  },
+  {
+   "name": "flattened-jws",
+   "description": "Either JWS form must be read.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiZUxPZ0hOX3B3Rjh4d1VWZFN0SFJXQzI2YzY1eHhDNXVGUnZreGQxUzJURSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"Dsf18l0FZuW_Uw5uaJSAChNt4SNGYKWWMjm_tIPKIJEy9J-xNqNxQIsMCAKlsz4EOuAwj6r0wZs8S3ObbfpkLZEMGI2UQm5K\"}],\"ciphertext\":\"Glx7yW4Bfzd39puQxRgdZIXX3bOb1JsgonA8EctInPS8n39jkjVism1bsO7xTLZNSUNICxf5bUrA07jfY6hqeH_poFe6FeLlbLwqA76h9G1VMh8qpMlqXwP8iYuQDvFbccBSqz0LA150CkCmNAicOo8uwH-UeDzF4ih4hJ9JXLqRp4b8dBzbIk1kUWVOG69edNLOXhNcoSAFwxhj7szzZOBiebFVGq6-OF336aHyz1utCfwFdOjY1D7SuPdpWXLJgfmFt-5NDBwARuIXgItgiOYQ7PUg2DJ0R4YXIrt1zmcn1cZnEImyYcA92ylTzUUHTq_t7CpjXiSR-jnnc9QH8znZtXBtyndtXPYC9qZMHQ27coF9DAPTvxpDZqk1R4mCVqE1wXxyeb9ESNkJCpT41R9UfBVy462Gkmq-HvS48SG18LlNRYx8xQ-If9p80qywTB3-sM3Ce5dM2_FStSWO5Ce6gq14FFTm8ut-hoqfcFcqT2BOOsqH3qjn1H7KN_tp_QFp2lkhyshFr9B537jDVOzBvJvgvnHyMeO_YbRiHiJh2QYZZf3dOaoA5Ygnuu5pbi_NJwLxfx1ZdHqxOtUQoQO0GNyjg2Y-DEiVnUO4mPS-eKQKrtanOZGED7brGjB7RPUYpPQS8TTqFE4APTXad_cSRHg4_d1cipFy6OzsEWQJkAKxaScvjQc2k5fudMnVW59UUzXwtqrHuT4HwlcXVMIcciIxxPpm7xJ-PoQmNWlt4achR6XCauOVMBpGSS5WDfgtyK77Qq5JN8WEJrrdRx8hJsyJ4KkD_hoH-Yjz4b4vTqaqOzovxgXea-FmDc_sUwOe9I-I4Y1FC1o_fEfaGw1IAl2qZ6raVuzoQV1unMg\",\"tag\":\"1kjqGm383MhWZFVXoNKG-sfEkyuYUk-HsguFeOXFNlY\",\"iv\":\"q_d7mBckVK_oK7er3qKo8A\"}",
+   "message": {
+    "id": "9-GVU6ouvy9FCUZIRBEajA",
+    "typ": "application/didcomm-plain+json",
+    "type": "https://didcomm.org/basicmessage/2.0/message",
+    "from": "did:web:alice.example",
+    "to": [
+     "did:web:bob.example"
+    ],
+    "created_time": 1796126340,
+    "expires_time": 1796731140,
+    "body": {
+     "content": "Flattened JWS, kid in the protected header."
+    }
+   }
+  },
+  {
+   "name": "unknown-members",
+   "description": "Unknown members are ignored; without expires_time a week applies.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiSXBqQzMxZTB6bDJHUG5UYXg3S2Q2TmR5MkJ3TzF1N1RORndua1h5OXVFayJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"WC-yzRfxMWDpitNt45qVYWcoVFmIBx7-KKoOQD5z9ZwTFzfaKfzdlZtMQl8E5KQO4LYNrMlYXMSxo-WYfZSrNwilXQjj3URc\"}],\"ciphertext\":\"EWYDtYrn3rIdizKG4BSe7zoGXELQysfswhnn0DZj6lYCp6SPZeA4_MoPYGkzbRGue5T6Fp9C0bFeVh_9GJhrz1lAiHFH-H1jFf40FIHTF1N9jPBXvCt0ZiQWx8d2eI4XpwuCkMbD2SB4yKE8UKmUUhIdTC16Kmv5C7XZ-vwZvMix2ulPoWOXHZvNY6bGoz6bVRyqXWRZATmyGn9GhD92ftfHfFefa6W0ax14jGNrKpR1Il8oye59VkA_1t3-QrX8_JPffziZGL_AzkNWXBb6DAkD6OMALJd6qUihjYXaEXD1csaWMAAKNEBc3t23pe79rUG_5EAhJFDywHhEQ1Z7mQ6r3-xTZnHfXSDARuszUB5N1DZBSnO2hsKmp5iMM6dkYpjvhIF6OW1iaGcOpQ3Sis8uAlZts5u3Sgjhcyp03ax1OTlFJW_uxQsarqIi5IEMa__F-VfEBSKHj-dkQKLDID1W0LIr0Z9DIhcplvuEvpu441cTV_PIdIw2qT7D7EeZiC7n81M45y-4yPoprAjuK-djUlTEuNkzcPO9wDDek2slOPYFEspOpy_SzBeRwyjn7jgdV8y14-26i3Zf8fInTlKEpogFWqsO6sTwS2vPZf2-1Z66rCpxJo87UPM4bZOO2QZAyLtXQ4-8VVBY4is5s9IhCdIxpItyAjsphYEKEERQodpsPd-1uwCxBB0HrsFRpE9lO0vHSY0HBO-mU5nxbS30Do6o8N68iESvzoS8GFK6b4GfwNLASRQbGo1XSPCR3W3AwnQZJY9eF7dvACl25DNQzrncVp9gHj_GBI7JIMQHltKz5uSCyvBnJFL2VG32JGJcFiXtrUClQS0-Zb1Qdf3waiuGezl3hJV9mC3d6majdxZY8LNOaQseoA3r046GIGQIli97QiHb6-dgPg35UAt1qqHSwri2k24HxmDpdi4CNTbrpT4faAPTToKeWvhUbFMH4IBvbsXABqGiN97srDFIYDr_QNQzdOiiLjrNxCoGeN-zEwZvATqW00Pk09WFjH7PdzxM2Cpd5a6L9ixUGFB4h7knLsm6Y5UAkqmy9TzYoT1_7REpMosLd-PNBcoZ\",\"tag\":\"3uE1OVWAs4EFfRuWkfj3rTibp9CaWUPPpYf54NlCHQ4\",\"iv\":\"2Fy4U6bOZIk5195WpfToEg\"}",
+   "message": {
+    "id": "Ey6dIkOJ6BH_33JLc22voA",
+    "typ": "application/didcomm-plain+json",
+    "type": "https://didcomm.org/basicmessage/2.0/message",
+    "from": "did:web:alice.example",
+    "to": [
+     "did:web:bob.example"
+    ],
+    "created_time": 1796126340,
+    "body": {
+     "content": "No expiry, a language, a thread and members this version does not know."
+    },
+    "lang": "en",
+    "thid": "thread-1",
+    "pthid": "parent-1",
+    "attachments": [],
+    "custom_header": {
+     "anything": true
+    }
+   }
+  },
+  {
+   "name": "two-recipients",
+   "description": "Another recipient entry is none of our business.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2IjoieXlLeW02ME05bmJKZDJ0TFVZVDFRd2RxaXExcWVPemhoNklfNnB5WVg3USIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4Ijoiend4Wlc5N1hLa3dUUUpxa3BpYkxpMzF1ZFNBdV85bjBSQzNmclNhdU9TSSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"8fm_Jshqz3iJ0ggMsW29zV4cS8ImBuxqY0Vi53koBsvhzBA9SpAqJUNAnemrVhTUCfk7NRQ-mv8f2ZAvYVVkmxCKR3tjMILR\"},{\"header\":{\"kid\":\"did:web:carol.example#enc-1\"},\"encrypted_key\":\"WqXO-ZZOx4giiX7JyhT2lOUgOCVaM14T3cnR7jvVaDeQVgndlF7F8qQpaLfTwNYb3YuVjGCpTlWyI5mrVjmVA6-aVx1qs8VM\"}],\"ciphertext\":\"HvkzY3SJQRC9VvfvNZW43Pi2ohE99ebo8JzH6JOz46DPvSbDPDiaEt1UT562GVhwRqsztSkQOwKiPgxQH75jMOB0LFyJJVDZe94hpiIjZNVPApLIAUeXZeJS26_prJ87EXrgXO0-EqvL1wRpwLuS7PPtCvFun5UV2yyev5RjNUDYf13_NCpf4WodAUPoEOTE1xyaMXnzbKTiEa7GNQL06S7xxZWfyndeC2JPg-uojpWjYOB27MzwiO9V-vcqQYCHFHSQKlD0BH7GkURZxIs0qVRbhRlpDe9wChfMfP6SeQ1-3XqeCn4G_djaeBqXLKF9Ilb5LhvVPC1lUWQsw7k3snzJYbgZYopkcRhIBzvqUqP1K0Wm6b6coVuhcN5H4EM4SjKz3spcLN2XCyWMZfKNg_fV4qNYx3O0i-yhBSXQsEPGn8loN3-MSjoH3LVzLSEkIjgOXCCz4RF4AUx1NluP1XLof3eym_5SBW8vHVdcIEcavFf2IJ7AhAKquVsv72k_XVe0f1yIbC_0tjJTbOR9HZdde0JCCofoIIWnlvuLeU-GJYiolyurUzF_cVqiuZSxOQe5RIvYJ3N1ZNTaVAoN58ntUKW9U6J2ijToEWJPNHaG7zh8SgNWyFUhIUbsAMgrFc12IVYey5gy2y7oHdOw7bOF0dH7WZr2Ix2Sc1ubf-G88ZKFFJsz5o2Ue7iurIfETTjTtIeFEvav4LZqoF49MlYZ81ilo6FdfICQb5XUpYrnQv1VHTnFgQATSCuxeZUkHbOt7ozc9XFxxFQvCreCdcx-PctPYBm9ed0l-jiuGPrxnHqYP53wwfsD8ieNiJSzVL3S6FxQZk48W20TYGRGqEKvrkekhPtVZlr8ZTfJufss80agAIHDX9clWTXACoC6\",\"tag\":\"cAk7jegsenku29TMP43i_QiVTxiX9BC-YSQai6IAIKI\",\"iv\":\"a646rR9WsT-CI8s8jISltw\"}",
+   "message": {
+    "id": "gtrx8r26d5P23FQ3detBkQ",
+    "typ": "application/didcomm-plain+json",
+    "type": "https://didcomm.org/basicmessage/2.0/message",
+    "from": "did:web:alice.example",
+    "to": [
+     "did:web:bob.example"
+    ],
+    "created_time": 1796126340,
+    "expires_time": 1796731140,
+    "body": {
+     "content": "Encrypted to two keys; one of them is ours."
+    }
+   }
+  }
+ ],
+ "refused": [
+  {
+   "name": "not-json",
+   "reason": "not_an_envelope",
+   "description": "The body is not JSON.",
+   "envelope": "this is not an envelope"
+  },
+  {
+   "name": "no-tag",
+   "reason": "not_an_envelope",
+   "description": "A member of the JWE is missing.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiOVk4a0NVVG9fVWJXdldDbENWbHJJbzBKamtiVTg0RWtQZ1pTWWVkZmxoQSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"9w6qga1NtNXIAOVSd3Kv4W9rS9jRqFfTpvvXn1Q-qGdbVuYbOokxo2uWXC2IKGlKigJHjQrH6lZFeWFsrB-WQQRyVFtxJO80\"}],\"ciphertext\":\"kHvb5fOJiHUYKdK41PQbIqlFbPapj1oIPsnxkjOIvN-gnPZ-epj31fYrc1C7B_YTEA1GTSzF6MTxacAcsFdwCv3M50a3fcxBUZzM1RU2vfZ9eusaRwtss1TbTeCphbMBCKgzBSP8rJFPOPlEqe7Hv7RPOH8cfonFpkclbImoXBXLobNd0DvYWFtnKvWx2gxIAnUCnLYA3BdNC7ot474IehC1SN-KwXodj3Uelwr5LmobPQnhi4rQi-4SorzfoxBu3KKUrQVV7ZgsJeMlauffPRMR-sKKjRTiN9Q0uhNVQ7XAEthruhtaSdEDxNN7iZyVirY-tkkKSK_3AwqPkmldPgasPHv1bLGXCMUTcTUZDyNNLJLOCuhqbBuVElH8ALMqlJEEX7rx6EEMxcP_l4VUuSYENwP41eBZOL4Nldzg5imDuuERhvVbW4tfWyAb9xrJKfA_Sag_XhoVnWoFvlwpP8u8NlwP2YAd_-j0uaIRY5xoctju9RALH0iSmXPPMpRNXRyEGZypSJriZ1dFH2Ad7UCVN0VUVj-tTDdLyq7AslGNsTrgT-vnJd6f7E1zFjpAifJosmsZ9p_YbMna4DizYc9PNEARvPyjs_B-jD_Aty3P5OF_Gkb5rxO_n1z363x7PbxTPGQnnHRvH2qWldmv7TnDnpXy10ygOAi16myQAQnZ2LokhuYQwGDft0d_rRzdj3wbk53r8x-4jWXCx4Imeseopi4ATUNZp69CEZCriJUWBqmc4MqCCjvMC5OKVYwQHl6Y2qJ3n1V5iNDtToCb7dSpg_v7256j5RWka37WxM_B1SSYOJLG3tGfOdky3Jtv3AfMwMFALbZ9iVCXe8M1_KzVzkRaiQ7dipFhWrLF9V0\",\"iv\":\"5uwJorqwnLtmM0TaJmvXYA\"}"
+  },
+  {
+   "name": "authcrypt",
+   "reason": "bad_jwe_header",
+   "description": "ECDH-1PU (authcrypt) is outside the profile.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC0xUFUrQTI1NktXIiwiZW5jIjoiQTI1NkNCQy1IUzUxMiIsImFwdiI6ImtDNTVzbGtzemtzMGdFLUNOSDJDWUdUaXNtSktoekVrNmZ5T18tT09tenciLCJlcGsiOnsia3R5IjoiT0tQIiwiY3J2IjoiWDI1NTE5IiwieCI6IkRCV2U2TU1CWTcyb3Juc0lPclFja0N1WjVpTGJuX0JXczJTUllZTEdZRTAifX0\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"i_2Ni3W8Ht4fcX_DXHMPW6Kwgtts5kAUXVOWbNDMgvSBLKfQAPV-5HLKDHUQMQbCCAyHYRL_4W94ZCe1fSMXe0TT3gKRFhSy\"}],\"ciphertext\":\"v6Y440WnVPSUwRndFX6qzPjLS9r9pORzI5AO48rKxgSiilQlOJZyGbNJrR9d-XcmksjeuazINrTzqZ_qGjNIxWqyIWHLxk-bqmvRY2qynSjQJnA1ZEdWupg1qtrkAGvofm19EGoe3tCEEbTH6MHzaIHS_CMAaAli9j_79T8NXBaTc0fX_K4iSm2ZYUCEFtblcYLmQheAIy7A5JaAWst7JQpm3TnCU_fPVxml9GlXkpn2lhyKhQiHexLU7k1zl_Q5-9YxSdw0Q8bITnI3zGzpK4K7kS7xA3HSD3bOqYTPR9pIybHmGIMoKU8WYD_q3Hm7LgQoz4WK1bKYTwvKujMzjMdiIyzmB3SFpg91WpTQvKp0pfIlawZRIsFxyD3sWwBDFn891pHf_A9BgG4VgM_P_vbsGGpkDgNL1ysjnLn5XAm3WJrVaesrojmKVFL__QSxD6dJ4izVzW6JH8KJWVVNmcmD3GlxbR6LDdxAqG9sUulvMc4rKPeSc3vzha_ynXiTbuVg2XHGQo_P5PftcLwAGytahn-rydTDWSsBB9Wt-o28lsvPLPWmFrGVD_ULUz3mTAstMrCL8ILHu_X7qENN84vf_tlE5l49XGVdjuj09t-jvDkeaAIQhku7DJZ24tS7i3kdu_qAoVUCq_8ZeC9zSsISztUwlgoOpinOs-x3q8_5HlXqX9bR925HjN4YlgoHeXsCJfPkjBu3cqTRRaey_Psx0olXYX0tfN0fppTygHmTX65x7vIgmaWTtAcCW8Zv8CvBPCgF1LTZhgX152MJ9WQWM6YKja54M6pTv9Ex8Rkt2Nromtk9CXBRVWUAE0VkRSVNoZH4tBrx5WSUSTJERmrAwnZBMGSKk4eiERsO5I0\",\"tag\":\"Ik0zjJ9gekHWibhnnN2qV_0tuifogorJdkyrX37YnSY\",\"iv\":\"x7NRkjldu2Dn0T0YCkhCtw\"}"
+  },
+  {
+   "name": "unknown-enc",
+   "reason": "bad_jwe_header",
+   "description": "A content encryption the profile does not list.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMTI4R0NNIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiUFVucTJJT2lPSTJIbkgybVNYeEQ4Q1NibHZQY3pNZU5JY2F6VnJvLWtRZyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"wuc3A6VS5ddsgqczlr_R3D8v96ZnE3iREylyf-ENytF_txP308sGLmB7s--JxQ6K5NThXxOZNgXAFwxFd8uNEwEIKOtG2koY\"}],\"ciphertext\":\"CqBVEScnzeAQFW-1u0MA_r8V_1fOzKh7sTil4z0H1gMMEL6KEhO8fH4DcrGeY_eFFFUkCuo8sjpAEY7tjOoVtL9rd5FpdEqnnVuBFFIhT8-ISXgeumjYENZl7jBrPy05Y56iP_0mv1kclMtJTYNcvbDc1KumPtSHgsyijWjzsSgzzHRjaPgB7vqDcPLw4sOYMaOTx43JmypM7PxdgelphHK_IqS5YAR8SO4LnQ6afd4yKFLKNCR33hFY6j71mRIyHuL2b425FGdRjEeJ_2Byi8XRqiVVdaVDrKxDlRNq_toO3Gy2ITiWiOzkIjU0dJDFRwBhkVzCp5SGlCYu7094ljcIU_kdGre125HMozAAs3tVck6TqxQDkVUGZmbXO8TIgoNnRkz5NquDDsebvaNG5VyoC9DMH8e6zHMRzhdpyyoa5FHml-jXp-y2xbXQghq2poa1bOMBD63rRo7QUlGbp8Yt-Nb0wXv81VVy4qrinIrTXtxruqKTfJJPVNc8WF5w-9BaFsjFDjVnRi90AoRVPJ1E6LA24JV_JaPAhBBO95ZfcSVtOdZonAK7pG5Y4wkSEbDtS18UJskTmtHPq1DYpPoRGZLRgbmYoebB7TmmjCkMLpJs55D3GR2Kyp-OzMaa09r1Hh2bUxPKnJEvJ-1MwwjmRKpspE1OWYSDO5TZaJTRXVUmufJ9OtzmZyuA61hwWljC8grLSUJzG3CgGQylJo5alpt5cjrzE0sOofylSHe8mWU8Yfcfs3CPppwzDKCAus0QXubS8xhpZ1fA_yHMR6ycDpKWXA7Fqb9r-5D2cM5dpAI2j-PgJtEycWr-IxzVR3sdG_sw-Mr_E51NoFOtcTOcCRrkPfBvf-acKg8YbiY\",\"tag\":\"q9VED6NRew18Zw1nBWi6X_C7sgzCQqTRQS7UC-15LY0\",\"iv\":\"G7Q1WrUEm7r-wM9O_646EQ\"}"
+  },
+  {
+   "name": "crit",
+   "reason": "bad_jwe_header",
+   "description": "A critical header nobody here understands.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoibkpnNWJfTTVHcFYyN0xPU2ljZDR6cTY2NXZic2puR2VMWVR2aUVnV2tqayJ9LCJjcml0IjpbImV4cCJdLCJleHAiOjE3OTYxMjY0MDB9\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"tBPcKs7jhYdpdnIny26KLIbqr3VNjSG7Rfz1kyMeL5MXipbjOzOOAB0AZZTs2ogv4uwq2EbLpqlyH0PzNWZHI_7D4lNmuw6N\"}],\"ciphertext\":\"IFvjLcmEe7x7RW6Yc8_JT5y1y9YASuVqmwhVDfzVozMlBxaTlIXXw29qOhHYayv7LjZPf7r0Cqvm0N7qejwsMmrEQEsIntwL2L-tn5C_tYNYI-WF3W-b-hbiG3oa5YS1HyOn-buxi18qkh2KcZQnqJDMuRApa9P_Kaq8xiLhgfQtZfwuLNY01LBX7fjJp4GzXZswi_W6AY9RasmzcLVvu2LGtONB5DmsnaQwtCqz-m5o_5sBRLQjW3h1HnIrHdTMj_bu_bg8sL9Z9Lt9VU5_56bTi91I6OX_-kN_n39-7JH_MZ9k2KqLbG9S-RfemKDofElYGG5cx81TBSLcX9jayptC1LrcjG39i3AI05JIO5dCLyKN_3KA45CaY91XdEJH3lDBKChNjIHNmC5Y19bbeD2NXjmqOTQoJYakw5LZACuUihUuGLc7LjFXdouzrDJRxF1hTAP9BJIXWa0xnBHGLEqVunFJlVPzCaCNE3k4SqF2AwsMyVz_QdUBxe58IiasDtfOvkddXNKob7LFsMDNaKcxt_HPowlBvC5HpjN4kakaG8XKKff26vMGNXPOoo7BYVoi2XQotCx0u080RFHJH77_nEZmEeS-INxAOOE52HA98RITUUzuYhItNWvgTBb8ggwtFgT5gUtxbg6ap3-ziCbodVZnj3uIubFBJnbZN9MnfVUyljp-lKo2osORpR-uUZZgDLMGs0-H-M6ouPeXTwF6XR3w9Egq5_Mgquh2Rjc3UbOeczN-hJAzMHHRVvsD5yKv-z3-I-wBGW1Y9W3lrrmr0SHCIiag9tIEBU7EQYwd2Ake5agS38PZDdKnmAEDUrv6bk1JNvkB1LRBF_n8nplXg0gvpzegnVK5YnLuRzw\",\"tag\":\"zrM4BPItne8dGQHbkJOymhDYTXjPlSrFsLKAYaUMhrM\",\"iv\":\"SZSzZ6lwdEJerEstxVDt-w\"}"
+  },
+  {
+   "name": "not-our-key",
+   "reason": "not_for_us",
+   "description": "No recipient entry names a key of the receiver.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2IjoieU50WkxwSWdTcGdXRS1TMG8wN2dmWEI3WlRTamNfMVgya2VWWFktbjN1ZyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiRlZhMXNwRUJUWjNCRHk3UUFCYzc5VDFyeXMxOElfUHBONnZ5NEsyZUVCdyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:carol.example#enc-1\"},\"encrypted_key\":\"hKafSOM8EGJIGxSzWa4PEjV11nt3RvXE00nG1ZeDtE_sXxW2pmhgtYfWJinvEA7ig4XN4sQZKtW4OnNPif6HnqGcq4Kg4L9W\"}],\"ciphertext\":\"45n_pliwHLmJh6xuDXaMTPGDhf11aNyHLQq1a5kf4KYvPqClNCZ6ypleOJ7HTOVfu6q34EDEYlTZ7_CzySIILhY7i_7Iw7aoY4m4U_ABLd0str_tAbSp0TIpU7YlWIuONQHy186NZPOAaHZ9wlmvYSARmVADnb1xzh0AHn6aw52ECrr2wp-2s04Hqq6BzeqE5vtgDnGUhWbZFt11su-WPvDJUvVicR_lEYEYDBG8qQTD1_1gu7LnMxTJpgOusJhf0bgcv9aKdo3qfs32ShdQ_TVpmKo3V7giC8eQHPeauwRYWbpTNq7IlGu2h5T9hYLjqHdnmGbF63Ximd2b7072BjrBu-xTOpED6Y6tq9wBGoeJZIgR6lnL8RS6_u5RYyTls7Ho1e4xZ_52Qnw7TPYUlAg4m0D0Y53nfW3d34o0XBUOBUaEUOVXksjnQJbg0rmhR255Y9558lCwnxVp_n0EU5i4ZllpQ0-7HNPni-AEQbAfQ7BXbaGgeK8Iavi9vzyZUFRWhz6JwcOa8GP91QCzLWIM5eLKxKP4NwXvf7Oove599dEw_0-GQBI9wDu2srYG-BYiJknL0G99b93xsuODvYRE1KAlnJVhxuPqVhLTsY-M5bXbWe9qecV6JdR-_TVucYoMe_tPVcbhND-yrc1drl34kpAjrUHxlBI2MnTqg-_5gA6yo6ItXWGCxDDxUMsehBXk_kRFAGS57NQjHriISsepS7SDdbPAYQeBT8Igh1Rau4VroqD1PfVj_gmQNDp6_A0NIEgCjmFXlKOCYqwCwbDCAudYbX9rxRMypnTLCxz18H4kExgWJvG1gYyPvi18QlCHXVn2hV3nxlVm1FtGoBXNnleQnprIHLilV2Dt9Bg\",\"tag\":\"vqfalinYxJghWRtquL_W1Igcwe75e55A5rpbBbuOZr8\",\"iv\":\"waL9M27MiMrEpn9Gq09VFg\"}"
+  },
+  {
+   "name": "wrong-apv",
+   "reason": "bad_jwe_header",
+   "description": "apv is not the hash of the recipient kids.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2IjoiOUI4X3BpWF9FZzNjcC05RmFfWmpjZXpxSThFcDlPVERJMmNRSHR0UmJQZyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiNDJuNjdyNGVfN01RbmtVMjNKOWxSTXo1LWlUNm92dXVJRWFjMUl4Rm1RbyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"4vphafafeLxS3YdMqLX4tWPkjAlxzc3UXBXzGQ8wPtd0n24pHECzc1t2ILGqfozvQE9q_C-msAVH6yOpZ4JcZgOC4nevYE2o\"}],\"ciphertext\":\"dI6gb8ea_Kf5iGxyDbMWewPO-7tBXiUI7ax4gXxTEUDaNEV_J3EGRNbLFVMTek9dD6bcDpGGNfionNoKy2G8GaOs7Rcn01U_7dBn-EhxkuLZueulAo1u1uH7AnkgF5387GVVz5Ww5idLi_9jd8tspxIaCcz35P_luDBUgugGXPWMuOdxalQYUoDXb1hlvvUWlSmXqy-g8b-Od23tk46GL0b_3nHtFiSz9XWAd6ZsZLlPID6S7q8i0knaicB78X-UrycaDuww7s7bXETt0fJB9zrsUgHRai2u5VIbR12-310hC6R1Rl5V10zldgtLi-TbkaH76JMqJ7jZdOYmea-rbcP5Ah1HZ44ZLfzBvRINbSwsLNkntLm4MbyeJibYUah6sWhP5LE7f1oZ7mpbr_jz7IKiGFPaEjO1lV8Y0qLq8P3-a3tBmiR1GaJ3ycVjs3JMi8yKjF_wIUNtaNPXPsgo0IxPwmEq0zPsAwVrT4mVPlYq3GOPhVx2Wp_HYp2aWnnZxZO6I30VJ7McdOMUgq2K0nWJcq5Xjsk22J7IZnoC52M1hAP0Ovk8VW9bKldE-L6sDrcpdSzQC9Kv8A3hTTX-gW345tssVtn_vMhy5lNeKYVwXWbIApLIJUwpah2k75sO2Cn3rh23SQb9-meYMG2Eegz5xPOgJibDC3OdZZv3nCrWv6gp-dw6jCOsEx-3wqnpKzmBCs4I7FdcBlAmKu5eYkfcOPZwmClABN9DVs2ZL9YLn_iNDkLDaoPQAZanMlK3xpYU6vTHa_xfH9c89HggSg-Il0frWPRsYWWZFY7aH8VOWqjR8gIqoxgcUzBCEoJ26wbDWFVvhTEH35jMVkYWc7qxM3D_d70ViFBfdD7e9Ac\",\"tag\":\"TmE0iOZm3xXT2YR7VfxW4CpJtQTgX7EiqShQWGWhzhE\",\"iv\":\"1W663O53Y50aTi_MuDPoqQ\"}"
+  },
+  {
+   "name": "changed-key",
+   "reason": "bad_key",
+   "description": "The wrapped key was altered.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoicFFaaUFiZW5VSF9NbVZuXzZrOFYzTUNMQ2JQcTFxb1lfMFpuS2RkU3R3ZyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"n8ITtumIo07DlC3HNcNNVqe9WS-6i9SeDyHiP-lXuiBI7bhewwtGYZudMpNYjiZjtPqoj-jySl1s5FqkSsMyR4oGgQt7N67z\"}],\"ciphertext\":\"FUr_B8rtluVHBgl2rC5GwfEGs9Ae7cDhcFMTtBAoEcexHYEAx1FJq4Ne2fRSyGfEqspEd2LIpAFEnjBasW6rdDyoGZGEYA_8hxvPt_MUq6qm0cuQsOxqH-qGcw-gNVuVu889UV2e_Sop7jNInphGp91N4-B5q2YftRen2qhHbDc1WtkcPagCBGDDhPj32Kgp7KoglfUS4JrSWCy1KzCNfOMbB8lgGpVjk--gx3X9Pkxe30_rAUK8Ml2_ofDg_zXpOigoW4n3ZqlaLatSWwVf-osGGt_jpSLL0D_oh3bMKKfuyrPgF6xd5_Y4IhVP14KTuEjf5ETilNm3NNDMmgmhyhUuTSFHA-jd5cGu-1UKQJskkWn5dwumHZPsccvATMbsgkBryFeL46jY1kWbu-1toa8WkXxapFG1l4BXTv5_KVHZpq4nCQfUlCZJisiYvv0mNEv1PsEqrBHZT_2j7mYBaUTuW16i3NYrfRYJWLUXdRzEUQILs0rub0_LW48Esx_7zdhpsDHtiTOon1C1OUjeXbzdHsM0RX9la5Mp6bsWIW3uvNUGRGshIb7qvjTF5Su5Ur_0dvloVthfVKebiF12U3myXpOlV9fYwu-9eXqzBaG2cI3T6oAS4N4nPYEieZ0GNLcOSiDHHXUsgWOkDc0CiWHjtXYkFhNuDpfxDs6b8nhWLUWbnIp_PMLAUc0JNyer6BAJg_x3iBd2zR7mMmfWjDZb2Bi5wqgi0Pw37AvF5gUrLHpAT_UKmAJ6sW0rYf-yxBW4wQUma--gXL1wdYEAWH1N8V3KJN6EFrKDqNH-PNFUXSonJWWeL-4P5XzQXlzCnSGhLjWhJ1yphFJAxGCqOqeAQteIugiXWQPrzg4tlas\",\"tag\":\"XsoW8niVwl-ECw282qryQyppqV20xz0Hn1aiLHOR6kU\",\"iv\":\"TwAK6baDj6u7_2ZtIf--NA\"}"
+  },
+  {
+   "name": "changed-ciphertext",
+   "reason": "bad_ciphertext",
+   "description": "The ciphertext was altered.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiZkZLblpJN3E1cVEwbFNEbmxLV2FKNWhjRXk2SktCZ3NnM3BoeDU2c1lSYyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"5k9BJi3c-UcSSQAAavghrZs9Ndrp3WazBCJuybd6YH9smwGp6xRmYoteEMAQGeCw0hyKVROXUbGYcUFnjFC9BkKXj4obWRXN\"}],\"ciphertext\":\"iaoAM017_R8-6Xo5L-e90eqqu15WIEbYyqDSJxjq5IT--VcWbCADpNIdZEvA30_6qhAahb6tOM4IPOBGUJ79yaSzPsDnLD-kbjtjOQrArxfiFqvhvebK7uDxlFu8Vxb8cUs3Ls2HbKVklPUOB3xF1h_FJOjdctHJ_iJZdFGVhMy3q1conXUMHzkEsMr1gGWFZ29H569Yozes-sGVYY8Pba3Pzy-8TUZW0lNLjzNNbRAiOn9RMiHkp41EQiB2V5jizv_EJfEJHroXpoe_GG5DV7OYmQmxjMVSiAC3OBgn1xoe5O3xg6VggxN52U5_OAh903RYfDd5sYxMadnqvS5W-TYy3MINuOqvYa8YOM0e_l4dG-GpdJFtXghKcCl9QAX1ce51jCAwsH5-aDBfz4fRDgP26aZS-9-fXvyoOVkMN4rjPy5NEC5B_IlLnSbE8LkXMZq_NYv-WshX4VBXXIcecBMfiukbEULv_BUkljuAwr9Bw5mc5UbyKZ9axZcWzRN3F1s4e_dgzq7RrPXtmSAur1qzh9OU2o4VggGmlaJCPycd63vb5pAHt3_TR1aCyLRwYMLytOVb94COMSHtj9SGwpX_VcmxF5DzkXKX9AGimifqDyv_BKmq6_5dlNKemOIOgRAkAMWqE_gw5hnnmI1BrcR8HMuzudyg3ZgZo8KEKy-yVyAkFEOkPUx8-tCRJqYYGHSHWPA47E9nXrKxQtEw6hXjWMUx8heyk85xvd_ELTCEzaGGJIonGoib7LvRFaOcNgqoY5_J0boKQDJzPh_mgu6oUAAWd_WDpOEJ21gYeurNL5yn7OXlLe8D4JkgrYzDum37dtdRRKX-xhhlY3aaPEmi7CGkkVaK8sBR-27TJc0\",\"tag\":\"FcTUwLUJp6jpzeiy7bxbzN5OSZhHIp3Y3HzIrDw28io\",\"iv\":\"nJOZ_RswNzfCYHorgIGvYw\"}"
+  },
+  {
+   "name": "changed-tag",
+   "reason": "bad_ciphertext",
+   "description": "The authentication tag was altered.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2R0NNIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiNVd4dmZ4SDNSbGZoYUlrNldlS043a1pLS3hUTnZ3Y3o5cjN6cnE5SEdnQSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"32lLoUzkTEeYiUzIpDGKBkrLZgd_N9Qk6OUv__OH0K_jc8CgHdQ9Sg\"}],\"ciphertext\":\"ceZTzzCb2umrTGiwUeI--aJ5LiCIXk9zxQf4UjgjeRkD7R1d3nCJrh2F9-IHHUjf1lYqw95uj6EmnZzHOHTwwasKUAxqu3Vijfxlc_ZGKqzud56Uq_PeJi_WfWjWg666kSL6ndFxhlq53xr3vcEWEU0Gw42Qt3pvj8JazUQxoqCBYekEjwNvhdQnUUSUTjpMYw8Jd4un0sIKlVlXrH9fthX24BDP0UvJ63BONVkd7rZuvfKTk36rCvh2YRo2BF7mhBS0a9ySIoUKUN-e0SHdYVUfvbQFiFZGvwV4Ptru5Mqfy7L6zQbOipPL6Fo-aiI_owGQql677sXqajGLHekx-nB_gC8X-eFBD2EjJcTstJnSWCpcq0G5jOeedsetPa4wYWRV9IAL-KznnhSpY1s0sZKWK1nqddHcGtdzikCTavMS7FihwNc_Ebm47dR-1s6TRLrfIwIVWy2ydSjCy-P6OBb9NZR0E3xV4yUAag7UE8ntjJQpImBAmTFd3a7Bn0FC8W4_NIxcN8LiON3CtTIbltIp7prlfVjOr47x9guDu5i0ozJ8KKLAm3eS7O3-6B1tUHc0cRAhuO3H_ageMj_1186KWnp-CMmOuNyzhGsWWBpY9rP17y4ptJFbIXg8WPD9jFJU-lkmKWHSmFzCD9Ecj5kvros3v8sIbkIUKspvBplAxUxRkXIp7AlIlLA1JfVWbcFxE4WYVqv-UYd4XqzJ5MkhTYuqlu2ZDLdP1-Hc_fDLZxxWOLNviGJMc6Um__3q9LvpLkK6G4EYRt_cMIGevrArYGd2A3T3QM6nbnmTNXf2Z4Vswb7H4AvilbF6zOuE7BF9HA20wo8uLUnoAJjW76tBoMNS0tUmdlTP\",\"tag\":\"XBJrT00BS5AWbACaCEVqbw\",\"iv\":\"pE2RsMVLGanDIMRH\"}"
+  },
+  {
+   "name": "not-signed",
+   "reason": "not_signed",
+   "description": "Encrypted, but the plaintext is a bare message.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoidFg2VTg0Y19WUXUwbkRIeXNqTm9EN1FaRE1JbkQ0MVZkbElGckQ0YjgzZyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"X3w9d0FKgOPsgjNaAjyLBVRNNmoEDb2zCt11q6xbcaohALzPytgBv11r2xYtb6wLxcQr2_fpELAVpp_cQ1UQn0bqSC41Hdsb\"}],\"ciphertext\":\"Q6XQXEz2knWd3Gt3mOp_5Ki8S7C2sWrxrlX83Kjnls8TuShJDb47KSK0Jvx5dvfCpGpVsyChxQex9ziazRd0k870hjgeISa1V3nG_rjfl2nXZzx9eAvWV7jiaPFHG6Yfbmh2fT_SY3lMpg_PRhjFRkB-p0POa0TP_mapcSEUKewG8-A23kHSAaxPoADuMVVo_RM_WvvLthbryoBW7Z77VhsmMPC_fx5MoWfzelrjUoh9XMtZm4xXT7S2DrRaKdln5pHUY_t4UkmahCdLZi8G2-TC5_9g_x1ZGo0fA6NJDjJp5cGkIllDidsFFbEn5Zzqni45POusjUK9lfnDP26pKjjLH9PyiRakNkC1sUFgzXmLjjg8QLyTvEiXQR9QKhVo\",\"tag\":\"lPEmXsbAUj4xxeNTKX82R6cDlSk1K1oZwCJoSDrqB6Q\",\"iv\":\"HiNE4_jsx0dJKd9sJtu09Q\"}"
+  },
+  {
+   "name": "es256",
+   "reason": "bad_jws_header",
+   "description": "A signature algorithm other than EdDSA.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiMEptX0FjcWFCLU1yTVpJWGlOUXpKS3ZVaWtyX0Jya3pSX3JpUjljdUt5dyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"tQYsG_ZRhr3alzcbbV3Kk8oxTWsW_y23NDpEOQyofG7kiknxHSGLQ4KdVY1BA5IO30f9PnzGCGbtkjEdUnT5CmxanqpLvotS\"}],\"ciphertext\":\"evitcYlbtisbC5_sFZh78JxWpcwrYSP7QFJamv2MPE4ZNVXI_4hcdgnexhoM15UJzYKCgSYqWUiTY-OFbNRj4WzhFotzsNZ1T75aQE67usMHFS83_tOl1910qqUDdBVtBkZmUKDXeJ7xmPmAM5VbZQ-1oXNDWGm7sDvPczZRvqcyRgANnu01Z76lMEbsclOpCNoyBM3QoatUm_5zQWP0emHrQ9coEaImhbJOjtSvzH1tae5NsyTm3tVZN_ZiW0JGLQq0zFBctsH7BsnHMY_f_SJRBxbI3HO4vhmaSmrVYLvYrulcPGgFhlI8wgG14odaUT5hQJrbrvTh6CgCS8Kif5gYtbwyzn-4TmQ3VooFA1YMhI7s39GyawdMS_TxjrgnVUwZDf4dvMnpcbJdghAnB6IuRJXLTSOC9NYUV1duZAFwvSLtH_m64-gR09e_RqRubOItLh-ZWpgJ9FdCv-JCcomqCvJYRePAO_mOTZmFJ5kTEbxdFMCQR0v7Jc2wABHEeIxk3xNSQQsBNybV32wjk35Q1YCLg1TPaMcEUgZrYN0VqAZLcVcKXIZSUVQSQR2K_mw2Goa6mPg-GkGelH-slgRgen53rPipMVlnLKYnO_CCiNU0mkPlpZl56xeV85Ca74DUOdHDdcKYwNZqAz85xEKu6gYIXyhVdb8xsdvxZ_JAKvlRE9bDLuj__JLLVnVq3umWI8FTTNVRZvGkJzfZ3Eu9PNtLlhM2AJ22Gg-R8HWQNmz73QuhCpvSW7qYkSgaW5P8IjC1vS2-fJJPbI4hXXqZetbKc0bY46SyGyfMRG4kQF8wpmQ_X8S33oR5zxFIuDpoMB6N8MUe5OmmS1yy7whTSYxiHiPmNNBBvu-XkYE\",\"tag\":\"kWHK8n-EHGJ0lZfg-7RNsZlYN8_r4-lWk51ODo3mQUg\",\"iv\":\"WuRqoXHkpEcvcA4_M8WYVA\"}"
+  },
+  {
+   "name": "two-signatures",
+   "reason": "not_signed",
+   "description": "More than one signature.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4Ijoiemc3dTAta3VmRE9pSk9HazJZMlI1ZTZwQkVRUVVib0JkeTVTOGY3eWRUcyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"0L0t--fgeMik5CuLclrQS2jE9YIXXTQGM2vuLOU7S6bmtSoIJc-kDEZq2ZH717tUsR4UARIn_49qK4XSFBKmI70Xbja4hq7j\"}],\"ciphertext\":\"UyfgfYzYlkplXL2Y20N1gGrrLZZo_ts2KwgSmCiElm4PXi1szfMq9OxxOTS6V2EFtYmVfEwTQ9c5bnKI2StvkUlfhiSVk0AITwA-a4AYZ136DFOshhU7WsvxO8macMXnNiJgfUR2DSx45_bXt2HmVVzLCT6sCmqsnEURxFiOmgzXOtGZIVcSgCkIs8tIqk48HNr1sKRKiLV9zK13YPy4yNEFkK-tMDVz8e_5WUgq0vMAb2f8TiTezCL8kXHHZRPA7fmEh4_V4P_HvWiuyZzEQPSWYPbbOg5oQT5QRd2ECNdf2hwSZsXbNTsi8zfY6cVCeh0NJWtIN3mi56byxb9tfGx9GC0FCudWT1DNUhsUf6XcrmsveACha23P0mKN-6H-GegQoejMV3mkq2EajJ8FIOAxOzZwHdogyMAreq3b4_sShFdIKAuHW6S7L1cMj8ZvtssinfFb_ZUfM7IL3opEaYlLcnZDvQWkJvuRPmnvEeMtRzRJQwEi-i6M_3e5Ur81YTUbJ5sCgunVRQh8el9t9x1B-nd7CMe9pI2orR4dy88ud_x06U5A2sUWlcQAH4e1JWLjR9-s3XFn6IxswYDtDNmedpo09t95jVJhXSliSaR17cmjkW_StqpmiACrJOhL011aAkPPMp6V6nbxFKZPOi9_YAsGyBkuVdHW-NH05Pkku5aEmkoGKrSXb6YRTgEcYuGkUON3yEIzN0-WyiRK89gv6b-Efp8RbrmSul32mrnrKzBcKXfgpqlL9HvD2Y1qOLfSXQDc_jNqoWfmRVGvPfvYVHgqeRjuPPTvkXpKVaX0rkgD7OPst1tjOaI9SfNo6Om0vtZyeatUDmYubkMRpHagwGKugJ2L8OPrWGL31rWxy0tp03DzXUnNXYz7atSE5RHWPcH-jtBbf4MJqbl-EjBLN7wg4WkaN_ythrDFYmvBlDE-TnXNahX6YSShiXuobmKNWyGUKwqG1B1deEgzOCtpoanTuyp9mOn-2DxqZ9ym4fuKU4QmoDGTEowz05kWBjugnrAg-hbhKGzym8n_XCuHiXVHCEnF2DuxSYr7RH4VkbLdZQcH1YajVqAdxqFiWsxUFVJ6_-9xskwVtuc4XkkRNmKraEcL4l6LfCIiL4MeKIVDAoPB1vhlKGxtWPzp_GK41NK4fj6r5efGwtYVicY4WLLCckKzUmMrcHM6J9A\",\"tag\":\"rxih34g8zv2sOsbmgJGjisXIv5uwU7muaiH6uImujf4\",\"iv\":\"7sxXkfH9N-94KZXbguE4hg\"}"
+  },
+  {
+   "name": "signed-by-another",
+   "reason": "kid_mismatch",
+   "description": "The signing key belongs to another DID than `from`.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoibEw2aWxWVXVwWVl1MWNWWFVnRVVfd0lLd1o2NHBIb1hZb05acG1lUk9pWSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"GPmjMgsUHa0R7J9ZQV-3SRvwdnG1yPblH3ViCOQTBdwQZ9WqNFW19at_kOINoZb-8zXrAWzqHQywlJ-j0iHtg3cbv34Wx1ky\"}],\"ciphertext\":\"04lrC_6ARRmYqYFmiYaTrBddm3iWfz3F58oLetJ1AhLDTNa8a9Zrbv5_AJY53qJXH9jQOtgtaaW4pWudkSoh-afJ3EoYBJSj_aMkZS88f7V6Eo75PUBIxeNF9CHa_pMUmBdiQAw0Frj_9dXB1ox0HBupZXnOCzPTgCnQ86z9_ERZbhi4aXdrnNoPl8wzAgH3BQ7Z5yneOjLY9-kKJyNN7gwVRqdtUxdmcc4hG9zeItaZPUG_SEzJrB6REKQtWAgBpMDFLFECgB6aNPO68lAZBrB1NiGei2VrKlG8xr8zeHLTW3F2u5PQhrpRgCMWIeks8TGSfyiQlcgYwEPF91B2Y7uFAhirxLwHrGqdUA9D39mC154XOXDs3jzeseCr6OqFCVStlMgonbu1VJbX-xhvumq3BdVUJBCGsVfD7kvCZYD_3eeSnDT9n-dS3Gjr-uMGq3r0UD63Pw4f2ZGY_gY3-gR-rWA3es_K8oM_hC-x5l1aGNjiw7PS9OdmLGO1JUBviUsRcrYNhjyGMRfSDGcVrFyLn0SEFStg54d1FQJ1N7X4Mp77J7kxePWkZhoBi62ME7zf_B-Eu8Pnh1qh3Apw3rWKOwYDO8K43oX1_YhoqcxUsuCc79vWDfc7rtsemDiGNCbmCWmg6V_spZc1j_HGMf_BNlOHc8QwIT8VxfkcwREhthrOU-ICq_H2JCY1nx1rz8bNl9pRm64m-5I3VPetgemra1DokSOQSSKo_WmFGybCeSkNoOwYWVqS1X4nV2Wptyc0E0eZGRXGAd0GKKeLerehrVIywu8rK5PNInTOGHQh0dymkoBeefczKrjlQoAU8r_O9alnijZ3_BAMlU442gEwRKdMgzccxbpuiBsKxvo\",\"tag\":\"qTymfe27WHp-oD6Ekn7A6sIFUbrCQbzDIMpAQZSmP78\",\"iv\":\"wIniutxqnO4X1hxc5aNsgQ\"}"
+  },
+  {
+   "name": "not-addressed-to-us",
+   "reason": "not_for_us",
+   "description": "`to` does not name the receiver.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiZTZwUUpkaW9HTmxNSEowS09IaFdaaXBkSmJzLXEtLXdob3lyR3lfTkVqRSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"CZynSYugFSIRliMjmcUaABpOo1v92bykPJoQeIUSpLT5YBp7gSHitfi7oXvSJLHrtDeyx715NrHyhgqnAOYeD7VpK2Bvihj3\"}],\"ciphertext\":\"bYIKCA2fjPqONsc7B0PCMRUrn2bBKxanT1riCxtvuHTh_3UrJ5cVVhPaURX_w8YZqR9GouEYNVFdiqE074witKxAUS4qqYwcWuHsflEtVGqdINnAxqcsCsh_-eQgv9iistBkVXUSTdjQ-dTrh7ZaZRH49XDpgmxK6XOpXdnwHxiwljvqWeOHFhImswzYg3OL7akn9mY-qo-f019NnodMUa6856kOrX_RB5qn7WRv1auiKKAAhiRKOvxN2yxrZN_WKC8rgzS280eqoj4HX2vjw4BvHATRjaXiQsDoORqhsiyAusW1CbfRz7mraKLlB78dwhntlpbdp1uTfs7TKwyo6ex7NjULaFeRZawcB9WRugAK7MQoMeI_hirSRVUliDd_FPR-4HhJo13w2ggIHafWhtyxPDZQ0dokClmlYG-RwEq2x_caHEYphd62peclkVd6T_mzFEjsdP1ZodXwHfzY6Aa7_nVc3Aclm429hZRUnGcPQ5MS1VlS3_WOOQv7OZQeRCN_4pRp8gts9yDsKNGO7Gdxg9ITWRjHuEnFP7yvCB21xmFgsWQowZPvoNgHVMUN5BDgOT3L3eSuRYOcYVPbUzDRYvKgmwysyhhUtxphoPempTvaR8K5hxV3FeBOKmRTnHD853vmr18Zwy6ZpM_KHBNWFHH53VePASbhcxIYfk5XlKfvjl_WNN-crJyoBpZDKTC08_NnKs9g1zsei4rkkRRi2c-YOwTp_vIOykh56wRoA3pZtmxplpqDOoDijcDpWiX1EWcVVNDKnpqF7biLLyk3ldvt1pqvtxHf0J9q15sVMGpopwj1Z7IeNdlLqV3ZFMSTIxBRHvV3hIv_ppuqIfn9z5y17T2Xnqo6FKP9IhE7JNx3YqAjSplQeuFvdy6O\",\"tag\":\"JjpvsVaXtTxjA8t8YbuLw_8pgHflzdzO0j0B8HlkexI\",\"iv\":\"WUaxJqRKXAQqiXckfQaC5g\"}"
+  },
+  {
+   "name": "other-type",
+   "reason": "bad_type",
+   "description": "A message type other than basicmessage/2.0.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiNlJJdFBLek9Sem9qV3JRdExhZTdTazl4Y2MxWjFVQlNVVm9nR1VIMDIwQSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"4HLAEN4ZrBDUgR6OnkBoLNnzgcPPb5HyfcA36RDmn460LSBJe3yuFN-xuoCnjGdR06-ZRd_iJZDtOqEKUL1rMTw8Krzt8iCU\"}],\"ciphertext\":\"DKgcoUyy_PSe_FEkd4mTfvTqtf4iKxtjS5CO595OIzJyMkrvGadvmhWb2SUuStXfI79knmq3hu88K_BynGSsni7EXopVYoKnMHxfJUE5I8ZRgqzdvDqy7CHrJsbNv04o4ETAUIPo7rcDfb0wCFw23f1jZBZ5OFQSEKNqZhJIrW2SCHfxA9cXdoI-ljA5AI-csfPFUcAKhvMvDOZNado2Jpo2O0dYGMvJ7RITdkluzyJIQ8rDeQobsBSKUXg8nBVbNKNZrWK-zVgTjOzI6-Pz4dHjNWa3Iyx13_SneZwW8lEjxc2bdeP7KIFg1ldtbYDidoxQo5c23eK_C5gpu8APnkWf_ypy00SMzdn0eJGUt7cShOEDidBvBxNvH55Gk88ys-eKh0ZtSH1R37II8Yan9ZNqtPYH2jxCdjHl26CnrcVXYthMTokc3uA9NCY4fEAhHdO7S3zr4w9xmDfAB7Pa5jYZJddu83VFeUqf_e6h1MPCm-QAxT5BjeyfgpWSMpv9DxHpX97t7iEPhFMkMt35VWvHAwK5UaGPnFaaGjx1QvbeB-z9B0dALc1XkuwsIz18mHQUzuRd4069RQUkhzMZh-YkCV4TwChxzCdcbuT4XLXUJRedyp9dv-haLd7MOtrUEDxqBtKksJJ29jj4r2gAmDNo67F6lsCqztxBNDNJMHY-PXibZVdc1zQ62tM4zAcnxV05PK2NNVY6dDeEgFbrFkeRwGjoukX_ZkLjnAqCBI2nhIRAhlCGDBNsTrLUE2Q93WSEXvXME67L_RhDwVotOGxilwkHSV5oC6LWK-24zHQ\",\"tag\":\"iAkA_h9K6oEb0BHo-fzrxWzfTbrA7bu5IXJFg4zY7XU\",\"iv\":\"QIxaPRBDTIORKHHGRZ7Eeg\"}"
+  },
+  {
+   "name": "did-key-sender",
+   "reason": "bad_did",
+   "description": "The sender is not a did:web of a bare host.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoicjNMcWdEMG91ZnNyMHF6NU1JeWJzbm1tVlRpalNBQ3U0V0xDLUNXY0NtdyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"OPR3oQzxnNjv0zLsI1D0SzVBC8QijKhcO6Dhvu6I72bF0jX49_1yqEGNA5fuofHRvnTCEdgd4bIjn3tIeYJ8vzkrnJr9V3hp\"}],\"ciphertext\":\"X08vBBEoW5a2EBhsMpVNRC1QfMAj9XSjhvo7F9gEcdGNZGECAwbq8Wz1iZ-9ecKrF0BJtxEDIrs4HDMPQvT5iYkC151ljxWtsx556SPw3-48WOPk9Vaxa80rGW6KFQeCxTIcYb1xBOJAtqXKmL4lkNVCupSDMs9D8ZHttKnfPrJLMH5ZVcmbZ3NQu9J8JihiNaXsoBAJS8muUSdfxt_bZbF3DvMjZvaR_V8ng3DVZgLomn38rVoxyavJsauh_YHAG1umxbIWLY119KT505ujlmD8pnbv95Uoz89sIcnbmunqUfB6C8qVYyGv4o6SnmXaOx4yi1rrJc_-qrzKHGc1U8qkR4m1K7dqDTZFnY_fBIoKbo2PI8wBSO1XUBcTaLIiKhXDyFuFwh5t3qtwJeP0-sJPr_KzXXYKCM-85rwhZjr0h9N1kvYpGI2p65k2zzgQt-rNEmiwQ97N_8mDEDTiZSSsvqDAj38xdfsYUX6okMMR9UuSq1bA0tYWxjGGW3E9wMMXstRdE6JgD9ZwvXTVQtwrBdq0_8P3bXatGHzGkWnPS_hdb8nel_mFSqjn5SGW8_m6uFV8-f1ffuznt49MrYJd_zOhWmkhjwKHESSTBdmH10-Q3O8RaguI6WCTXLTG3XBrOQZaxyek6-nNoIv-NUQer82iV4hz4fADtuiL-SaW7eYRiUJxNHHNl7OmoOhEqv7JCjaTrGtKjVVKBLseLE-solGbkcwfxCvxv7CyYxFXLuZxAZm72XGLUHRL6krizoWCdvV4CaxllaU76PNvjW2dVtPlXS-fhHyRiGeXPqAQCOGN-6Ptj2SHPuSWMNjdUV5XoDAfPGwIhhf-S34AHRpyOJKb8x6TwQ-qHFwaA_xszYxLpxcpv5MRwagYsYi_\",\"tag\":\"nzoFbedyvZLYfyw8hiX7PFnQG4gNNZJ2AWxYTLzBjZU\",\"iv\":\"Pj_L-wekebVYRBlkHPvK4g\"}"
+  },
+  {
+   "name": "no-content",
+   "reason": "bad_body",
+   "description": "body.content is missing.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiRUlDUzhyTDVpZzRhQ2xpaUNKZTByLXpYZkczVk5NR19yTWJueDBVaExFOCJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"tWpy2N8xmJhI5hPZOJW6QhkFuR4B2Es9RhkRPpNeMcCqKNOknHA0TrAIQBUuRzcOHZf2OpHWKXFf6zwVeV3mtAunBSfsa-1T\"}],\"ciphertext\":\"miKoPUKoD0ysyw8N2OECcEJ2hUgvg9QRMLvNfGyx8GLrlpsh5_-7HhT3iiZxcYxnCMbM8Qs2l2T3k-piqLhIal4c4O4AoWIFchDdOKDOsj5uiZRipmClRfCLCXFjnXPFE40K4XmwsW8jhOJrjKzAAFtiapclN8Jgttcx4ANIBTqgdcxvNr49jP5cQuJf6Tctg0FOr6ahZ_Tl04dYjluRbwaWsTrIfZdTuJ8z5BPN1CUpvgEhv3HcqmahkNexULKWuBiC53N4_HYrHkXZ1keLfkUUJCMmwxNUGym4S87xllS08jR2xh967ZZmdIiU7Wa5FnTL1F5GNmBBrQnvu3thB7NS9rACAPJje9cD2IBl_lXFuN6Ys0aIYh88OlF-f4GRfU2mnZkfuBS3SpDt9ourEmJKT1Q9li6VIhJ5_N7UbMbNcQeOibQM4LCZpQ8v0hz1eRPjgEFytGKBP_6qBgLwy_BTIetc7h176nZ2xoof9Yx5TiUHhW32r9YCWLhwoLRB7_eTQN85DvfWKIpuIlQ7Z3GBKhSayBsOFgyUDM1VI4jDt_mTmiT0iQSYwYIFT1Fn9oLYe38nMxLLaRNnN_o8fNOw5YAQO-T3EG2Sb45A5Y53Fdr6KPAcm4xO8P5YOPPZcJlkojY-iK0rIcA6lBMigjxR0T9tpQ0h2BT60TYrTz_LQ40lmXKLC-8AxBmnS089BEzp4PXwLwBomET0mg54V3_-RTi7-EAoyBUYUeqyK-4riWayE_dc-WdRVzyiU9uA4A41l6lKAHIg1VKbjlhpxKceO2VLdP51WvOPeq5hsbM8wuIFS7ljRU-UhjWs13uAAOM9GtxvkFWdsr3dHY9Puw\",\"tag\":\"Jb1oQRPRSfQaMSH4PFPQyzMjTdoOUpXc6GVsdR2CYPo\",\"iv\":\"m-sXbLpOfqrStAUA3VaRAA\"}"
+  },
+  {
+   "name": "lives-too-long",
+   "reason": "bad_time",
+   "description": "expires_time is more than a week after created_time.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiXzZNUTlvZlNhX29EaWUxWXoxQWRfYkNjcUhlM1lxQjhScHdQZUstMVptWSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"v-090guTbQkbJ6b3tFagJVbMzGU32a8hKe1zi0s_AiAkVkw1vJ_Py-bjqO45M19vv6oTIa6Hg7ctfHwBKdkaFg5OCnrAQqSn\"}],\"ciphertext\":\"woYDG-Wngu8fJc9lBY2Yf_uZY2aZLPeuFG543agdr3B6Zy4g1Cb2dhEPI614qC1G3KZ4dQFKZfefmNR5Fap9PmGaxnnkU9mi9-yhz6XO_GXGiZ_AB_KShBXbt70nJJaFMsNws_VOkmR8coIF8LKfKys8hDy7W_3iAWzomZ-hEg6noXxNpcikzKtTv87YvPvG7L89Vyenz52pi8G5rLg3P3quV6isfzNMC5czc_ZHB5EoFrJWzHfs7t0ua6mG0XgFA8AyshFedhVp5yT8qa3KXsUPImJ5rsHZdPXNnjo3z6z2alobeGWbKcj1d8FJYTgR3BROiVFv-I_OmR5UXMwyLNoj9-4IeFBxYTVakjmW-38YMnaNgtx7BGELWormwbpLXoAELG4fnDkPMmqulAGZqfq9hT6x_YMmkNeoxCqugYvVSgdr_Sme7SCmdc9YI1oinym9_7gC8IcbuSPCjRmgSdYaR4iiWQnvdjy4rJCs2Ac6EHhp-7uRWHwxhKs2Dh18tuvEvwhyJLA2IaUJB457BmlxfjffHVQdQh76HaTcpq3aA1JwoFy7Pxj-oH4HqmgWGIOiZU7KDaQf66kzIiljCZCN8FdF2s9PVvIF5FYXpSXBu_F_BLpGj_ikQMtGzq7eqMsEtQVj6pFXzrDPAXv_0YidX89QyYacnIq6feaC05VcPVT9NtP67Wvf50waKVJpXRmrZo2etnTv2AEMgMr7imzQEdJo_hHGcKpzFtR_UYQLKoj0g4LcNYjkvY_ojiZ0XC7MNMFgsEVsKQFEzOPsPN9GOoDuCLnNkoIgFWKftsPX2y9fsEtF9xlfhmjruS_t\",\"tag\":\"Kt8ohT-pQQ7fbtn4Wxwv5ntJO6Y7gQ8ZDO_r_QBI4ZA\",\"iv\":\"icEtsQTmflnSKqvYS-hm8w\"}"
+  },
+  {
+   "name": "duplicate-member",
+   "reason": "bad_message",
+   "description": "The message names `from` twice.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoieHVhRF9wOGJCRWJPT185NlRRQnY2N0J0UUFNQVIxeENYbUplXzY1Y1FBTSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"AWUGIf-m5jzvD7J8AYHVWUL3G1NTMRbyYypBr-p-R2RLnUyfHoU_iAFGePF6ZgmnY9xe-5W7B9VuEpdeHudE6hC-Jc8KBfvy\"}],\"ciphertext\":\"GBNZvcGp4kQYrvhgnHIGrZY3dRvlU85e2NNKCdtInHVfakrebPrtOm-ssyRNYTX-cyQeARRKTGdj3uv3cgiiFPxFt1NRomJ1SyOw0hvYLHItgFZ6FCgIqwrEcxIpC-9g53KYBqFjFBmBZRwLIHHVLq_1VssYM9St-R8UG9cmUFxcFkMciJbvMhWwgCyRSGFCLw-UHfL-19o6VlFXUmihe4nscEi35imv-qJ8p8WCp-jGG-ZlmQRs5zPpOPNKqnalY3T9dzRpL0fxFgI-fHvWkaJKU_5AX5lvIYaCbsdAxfxs2H8Qi0zZ0Uy2W2n1mbSPAw5UMMPUM2A-XGlqytQnRYDuWSBDy2hqXInXJyPkToTpSZTOikbVq18PuBIUzck3unjV7i1x0FuRLghyFkqB6312qnsJKIK5LZqL2SDcAkAfITiI18MzS1eIn1NaoDMFKyUssWAnHp1BDPlONFLxqGao9s6exx8HtCFIe3MS2h0WkiW4HxVOIfVUA7vTAnkR8OJdtxaGk6TtOIraHRdwY_veiDl0iXCv7zN8VenExwy5RIrSclPNTGH23zRBdmqD-6o8XYaRzrByw00rs0Mpr5XqqVTtkuZcyKJkuoZGMz7HH787ECW8IySt4ZMCa48Ac2vHdu9otpfCni8bWytphxkYL4cA7oOEIxAwTcV6Diq6myhhnPME4dY9BKsB8B6A4oGdZvegWzRNCfuUZ9EuMsOSPIjZYfz36GcXpBUR-Co2BfNqKGNAxDcjWv_yF5LN7e3x_5OedxjXiqr85Kcz5KE59d16tkKBSa0-W5byv3md7VSmhJ3mtADCeDiiSw3QbxYHtjT_8DxFeM7Wo0n-LFwowdM-Brhaedy0GZHg-YL1GYFBa21xg3muwP2KyhiK-H_JzY1JAla9ThWOy8UfksBFy77Jtysh1zQRV3KFdO4\",\"tag\":\"dXIJ5zI6K9JMIQ5Cd6f1UfUzZxPWnA1uyqy8bd2epV8\",\"iv\":\"BXKe6ZvwlJsGtralfGEhCA\"}"
+  },
+  {
+   "name": "expired",
+   "reason": "expired",
+   "description": "Its expires_time has passed.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiUmVMS2I3eGZCdHZ5ODVXak50TktTNF9jbHVPWWJ4MTA0cEhCc2gyQU1TQSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"loQLK9Y50H-0KswDUjaVpiGI5Ry5BkRCOgfcxobtkllPAELpIZdC7gD9NzAVTgSfpc9E4HLcv6B7i-iyv7Y7gzN_m_SK2Km-\"}],\"ciphertext\":\"D9nt5CcBaM24oxB-xF8oSTRybK4BZXe9_S3tmu3BepZXFidHLu-5xTSI3sYXzSLhTinNmpp9MlJZtwAKbz8Cz3hwd1ny6f-SQsfuDVk9mLb1ruzwf7HT4hjGPiw1VrPuW4rISrS51-qzrgc25P9o8ba9cXtbqeIXcaeAsN-myYXypVD5Q-QZu-481X8kAwXy7dJOxGUSwqfiI1OR9AF_34a0H1l9UP8a91rVUWR2HkWr7k715Kq50BdShaJ-AkE9mGOjJEt5ABfpL3sh1vFMv_V5KZUnFXi5dxy7GXKpKwNgyuawHLE1XZ6CWhObLvhHO3H1TAV7QaA2ky7HQ1yZajDHomHBj9tXALiajaU2bthfgbcaX9EeTEFcAPm1SbeE7OPXbS67ClfScq8txgnBTRy7YVPOfAk5DjQ5a2DEixrCjGcWvppieu9wDm_7TT2QME6cNJWkYuGuNhI_lscc62dPfAjl_Xh7nDH06Ptt0ln9HC9ECFE4BzPLTDgUfJw2sn7MHYq8fuxFN267PH7n5O1HkmXXdX6ejiwT-r8XmNObhvCxH5glJ2fl35MyUVw5ORjOXyuv-KylocSe8nH1vFvWns6xopE4YaFlZT-B5SL0XyDTQEc13kFTFd45GcRa5mMjvaH2f8GPRMNEf0d_iCtxEpP5PyKQA4QP0sGhm_-N21DF2_Otr_V2fwTiu87mFICfmK5fjkOUDYYXtFy2fdhnlQy6ImL4HAhVEehfKMicJNSby0hewssiW1YYBY43Hh9g1rlxnVlrkLtDsxSzhHOZAzbY_LZLjuz0m9imSGgqI_UMqi6kNBXW8NW0wCge\",\"tag\":\"CtIJpaQc0RiRwNVmh3znDr7GKsv3L3OOPMTWJRXdg-8\",\"iv\":\"RVn6Wn-TpdT6m77PRtdX6A\"}"
+  },
+  {
+   "name": "from-the-future",
+   "reason": "from_the_future",
+   "description": "created_time is more than five minutes ahead.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiVURHUGRfN20wbWc5Vy1yYmZXZXBadDdIMmJReHVZWUd2OXJZaE9TeTJCZyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"8v6fU_KOvsf8OVqD5khB1U3UzBRvij692wjeMUhAZN7cIwZ6FuHj8t8Vg3_md42qhW_fc5KzU3o-oIQXOlxKiObOWbNo_N7v\"}],\"ciphertext\":\"ocHiWku2EzXkzaEGyNPED5mW6X-nLkHywSQfCKwMjTLExHxCbmAaAUX9v1dbMuduQ4EPMSZQFQ9GLxjlwgnNDGuxmW8WvDK620PinUGnxfDFqaQe552MAFhcpQKh99OO9eONQfRLRlNdMIjRd4_mPzLuYVpYG_ChywuixZL0IDHGMrXMrX3M-GBxcSS27-EbXhlg9xre6WSA9iPPBa0A0UBW3GyYkxocpDIIeWDTdThLeM681jar22SlsFzNGCKx4yL26p8DVP--827uW1MIQFhiG_DeGI2XtqNWQCF61dmZyzZijGInRG4VpQGfBiokL-7yJ9OAQHEsGZig5jd2df5tCkFS1WRVTR6oABTWKnhD04jdPPUZux3Jev9pqzI4urNko_VJnxgz8LboJZewqQCAZqtHtIJi0rmKsZD8NWTXhgDWrST_bclCJvC8I04icRCXvyJck0egN46RMZj4HU04mg0EXM73TYHwVYn3SFtpU4zhMIA02CLMLwuZ3xAVN5sA1UcrCiUOvziahN6R6qHC59ok3y5FmgzNHSWnikMFhcGRd1Ax4dy1W4YsPDcPqTgvMCJReEpiLll8mVLyKhInKx59xW8620Fi32ZPVGNQf5fv0FI5hYW5bgeB9dwXw135DzYwmPHV1I3t2zy274GxpPG49M7nygtHwnAzoxSSVwy9ckghj54WdoLpmO3lWv4XTp0uHnLun4ysXvJdQSvRLg1Q71HYRSQ4tAhQ8rY1Q2qF7yCkCle9Ob0fzRsOfCBufh1Pjohmma9BXSIdgZ6skeOwh9FFqf7-ACnfBh5hwT5v-QCNsgiLZwPnUiKc\",\"tag\":\"_q1-5SquN-JlKzVpv-_VU1yhab0hofIOjEhA84uURvc\",\"iv\":\"NGcIq073KRlFlv6UdlLnHw\"}"
+  },
+  {
+   "name": "unknown-signing-key",
+   "reason": "unknown_key",
+   "description": "The kid is not in the sender's DID document.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiZy1IRWtNUkRjckhHOExTSVc2WG9OVzltNHpHWDcxejBUenJzc2steWZRcyJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"OShbkabeaaD7lh3dpWJ_sYIRDp6fis4o2Kxt4fjDOnpj6f7UospgMHoMnDMv3eshGvY8oDqXL_N-Z_W7RPZP-bhlZ2-tXYmz\"}],\"ciphertext\":\"pj7tOUp4A-pJcA4gBQ2s021-m5YrGm6A4frzcS_rU7LM0mpHK78jvFX8zWyc1fBiWK5_nis25d-5hZP6ivkPQAQ1nxXV6fAH7hrl7hp8gyR10yMqMntLERj-MT4CUDf3RXA942yvJkoe_vlcXepEoYY_SmZ2jJz6tzaXMW5wOw_pIOIqEMzn_4dre0vQo5iNw2Wtac8e-Z3fYjkBtJbXfGTG3KCeXLFWfGGlMy-6iks-gEGcOEHXEjR4jvKd2a64rZP5MBF-XrBDHc3EA_tArRKJCvnZGtffhX2ptLdhritBAT5B1Jr3Lh10RdHbXf8JqKB8oqg1NWVBOXlA43lxm4CleooSWj7zbSXJqNROW9BKhmQY5FVpxumHcYdZqSXwEfFeth2LgyUpIabP_Vajty1j1T_CWuSEx0p-Jew02PVjDO6z5bqMoRf7R0wlHRkT62MYOuSFHXenGn13Qx27RaG59wlF-orsd-BG7VztST-0RGdMP9gTUy1XNdzoiGcs4Lc4UYGrMOfJ1t9BgJuhK-VcC2he0LmPXE8d-UjpUKwr7TVMhrK7oULQ4Bmnr0IXw9klwpmanq-RpJZL3LbAUu9tVl6gGG0fPgfPdXLWhdWHuBu0iantOAjT1v_ayPAZDcx218qUftgrEHvWdd9vMcXgmB8F03uhyotSkXihy3e8SL3GacWwXXmZAHu6BMw0stYM0N8Z-_pyNGf675oyG6FopWF0x6kfwHXbTPf7YjckAREaUyay0HAzjpOpL3VbrIMy8cRa87zR-CRVhMLN69ZD1WmhHzac6VqbkDrJg3yqcgk3Sdu_QfZKKqfUG4bZJb2cHgR3MCiTK7L-F7feBqvcfxJfYP0FQibz9Cebv1w\",\"tag\":\"5h_K7MCv9u12OgXQd23yGz9KylPPiZgO4hIvzMvOXKk\",\"iv\":\"8pwu7DTZplZDpAogex2J_g\"}"
+  },
+  {
+   "name": "bad-signature",
+   "reason": "bad_signature",
+   "description": "The signature does not verify.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoicjJfX00yMkFzak9KNC1GYzYzNkY1TnIxbzBEejlMTDhLc2tOblY1bngyOCJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"QaPRQK6czZatY97nVELACmE_2MOOc5TA66uPe8M41e-vimoYMkQRFvGHPfiQfMyCGeicWOTL6o_O0SWQydQI0dnjjXDFvYJl\"}],\"ciphertext\":\"9TQkKiG7hRs7FQOTgCkfi642ULLrU1c-jo8waq8almbw17VklzpFt5pIeLtxjZQhX_GEjVPN5Df_sB-jqySncZJe_8ZTwO_h4bmG6D78psoBmVl2rP48CX4ByZbBMku8wpAFcmK5yEtKgrKH2AP0vHqZG8y88L0uITWL3ytybskUxdsHFG-o7BjbY-H9O1aB4soTtn1lvX3gsBWJK2AUhADvNa9rdIK0jSnTJcw8aTyezkpd6qsmSVzwePCuKsYvK9SrILWPOvCW5Ps4OHtg6bUoL-i1E_wkxfzOdTyICA_FIn-QXN2y1VmzI8xsGXt54a_KiYciAVB-joB9_M9sU05knIiX9mKNGfGVtmDUnmBhX1A88_C50JdfcM6YIc3JzXEVJAi2Kcsw5MG5lWdUMDebIqiUd04Ss3e1nEqDvYLpJC4mWd20DbGOjLOdQKoHTxcrvsNHGYpSi_1EDYk0pvMXHIThBiHNSlEqjEx2UMvLIXwdveOIfDNzAicG1TpUnTnWlZJz9Gfv7uD6d33Binh0QRlzNOVz0_up4uLPJnTTC0VmjeGusOWIcBvPwBiM1OZlVl0wEkkbnbFzlYYwkwrurUOyYX0vY301NvluEL3eC4k-w5q2PvZKV4gZ8PwXSr4FqtGUdDJQ0z8G9Ur_xqKTXoyqCq5rJUi2mgd2LLpDgyxoBC8jwqg--QsIhN8iWhO0vvVxdPkG56DiRx9-rc5THLY1m2TQme-wkNL3WxfsZNNxLiDz5DymoXW3OMW_TxFNku9qSR92eYRbCDL-ORDhM9rbqNXP7h93cIddIa4KjkKrKVBMJrS7ExJ7LtbXglmMc4exskPkI8VCVb0ionRMjGD81JjRBp38QDnSFQ0\",\"tag\":\"wLZaUo1nd-Tk7IIl9BzcFXTwb_r3zuW42LU1lUEQuQM\",\"iv\":\"t19gLb8PDV0udJen6ePKJA\"}"
+  }
+ ]
+}
