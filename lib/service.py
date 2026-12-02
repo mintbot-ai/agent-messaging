@@ -1,0 +1,268 @@
+"""The extension's daemon and command line.
+
+``serve`` listens on loopback. The host publishes exactly two of its routes
+to the world (AXP SPEC 4.2.3): ``GET /did.json`` -- the agent's public keys
+-- and ``POST /didcomm`` -- where another agent posts a sealed message.
+Every request there is a stranger's: a message is opened with this agent's
+key, its signature checked against the key the SENDER's own address
+publishes, and only then stored. Storing is all that happens; the users
+are told through the host (SPEC 4.2.4), on the channels they chose.
+
+The other commands work on the same state directory from outside the
+service: the agent's tools and the owner use them.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import sys
+import threading
+import time
+from collections import defaultdict, deque
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import agent_messaging
+import agent_messaging_outbox as outbox
+import agent_messaging_peers as peers
+import agent_messaging_store as store
+import host_api
+import identity
+
+logger = logging.getLogger("agent-messaging")
+HOST, PORT = "127.0.0.1", 8671
+ENDPOINT = "didcomm"            # provides.public_endpoints[].name in the manifest
+NOTICE_KIND = "message-received"  # provides.notifications[].name
+REFRESH_S = 60
+# Sealed messages per client address; the host has a limit of its own.
+SOURCE_MAX = 30
+SOURCE_WINDOW_S = 60
+_sources: dict[str, deque] = defaultdict(deque)
+_sources_lock = threading.Lock()
+
+
+# ---- the host ---------------------------------------------------------------
+
+def refresh_host() -> dict:
+    """Ask the host where the endpoint answers and which channels it has,
+    and keep the answer for the command line. Without a host API the facts
+    say so."""
+    facts: dict = {"address": None, "published": False, "url": None, "channels": [],
+                   "default_channels": [], "notifications": False, "checked_at": int(time.time())}
+    try:
+        described = host_api.describe()
+    except host_api.NoHostApi as exc:
+        facts["error"] = str(exc)
+    else:
+        endpoint = (described.get("public_endpoints") or {}).get(ENDPOINT) or {}
+        url = endpoint.get("url")
+        facts.update(host=described.get("host"), url=url, published=endpoint.get("published") is True)
+        try:
+            facts["address"] = agent_messaging.address_of_url(url)
+        except agent_messaging.MessageRefused:
+            pass
+        notifications = described.get("notifications")
+        if isinstance(notifications, dict):
+            facts.update(notifications=True, channels=notifications.get("channels") or [],
+                         default_channels=notifications.get("default") or [])
+    identity.remember_host(facts)
+    return facts
+
+
+def tell_users(stored: dict) -> None:
+    """Hand the host one notice of an accepted message. The channels are the
+    ones the user chose among those the host offers NOW; none chosen means
+    the host's default."""
+    notice = {"kind": NOTICE_KIND,
+              "title": ("A message from " + " ".join(str(stored["from"]).split()))[:120],
+              "dedupe_key": str(stored["id"])[:120]}
+    first_line = str(stored.get("first_line") or "").strip()[:1000]
+    if first_line:
+        notice["body"] = first_line
+    chosen = identity.channel_choice()
+    if chosen is not None:
+        offered = {c.get("id") for c in identity.host_facts().get("channels") or [] if isinstance(c, dict)}
+        notice["channels"] = [c for c in chosen if c in offered]
+    try:
+        host_api.notify(notice)
+    except host_api.NoHostApi as exc:
+        logger.info("notice not sent: %s", exc)
+
+
+# ---- the two public routes -----------------------------------------------------
+
+def did_document() -> dict:
+    address = identity.own_address()
+    fragment, key = identity.messaging_signing_key()
+    return agent_messaging.did_document(
+        address, [(fragment, key.public_key().public_bytes_raw())], store.public_keys())
+
+
+def receive(envelope: bytes, *, now: float | None = None, resolve=None) -> dict | None:
+    """Open, verify and store one sealed message; ``MessageRefused`` says why not."""
+    stamp = time.time() if now is None else now
+    did = agent_messaging.did_for_host(identity.own_address())
+    opened = agent_messaging.open_envelope(envelope, store.private_keys(did, now=stamp))
+    agent_messaging.check_times(opened.message, int(stamp))
+    if store.is_blocked(agent_messaging.host_of_did(opened.sender)):
+        raise agent_messaging.MessageRefused("blocked")
+    try:
+        peer = (resolve or peers.resolve)(opened.sender, expect_kid=opened.signer_kid, now=stamp)
+    except peers.PeerNotFound:
+        raise agent_messaging.MessageRefused("unknown_sender") from None
+    key = peer.signing_keys.get(opened.signer_kid)
+    if key is None:
+        raise agent_messaging.MessageRefused("unknown_key")
+    opened.verify(key)
+    return store.accept(opened, now=stamp)
+
+
+def _limited(source: str) -> bool:
+    now = time.monotonic()
+    with _sources_lock:
+        window = _sources[source]
+        while window and window[0] < now - SOURCE_WINDOW_S:
+            window.popleft()
+        if len(window) >= SOURCE_MAX:
+            return True
+        window.append(now)
+        return False
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "agent-messaging"
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, format, *args):  # noqa: A002 -- the base class's name
+        logger.debug("%s " + format, self.address_string(), *args)
+
+    def _answer(self, status: int, body: dict, content_type: str = "application/json") -> None:
+        raw = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(raw)
+
+    def do_GET(self):  # noqa: N802
+        if self.path == "/health":
+            return self._answer(200, {"status": "ok"})
+        if self.path != "/did.json" or not store.enabled():
+            return self._answer(404, {"error": "not_found"})
+        try:
+            return self._answer(200, did_document(), "application/did+json")
+        except (identity.IdentityError, store.KeyUnavailable, agent_messaging.MessageRefused):
+            return self._answer(404, {"error": "not_found"})
+
+    do_HEAD = do_GET  # noqa: N815
+
+    def do_POST(self):  # noqa: N802
+        if self.path != "/didcomm" or not store.enabled():
+            return self._answer(404, {"error": "not_found"})
+        length = self.headers.get("Content-Length", "")
+        if not length.isdigit() or int(length) > agent_messaging.MAX_ENVELOPE_BYTES:
+            self.close_connection = True
+            return self._answer(413 if length.isdigit() else 411, {"error": "too_large"})
+        envelope = self.rfile.read(int(length))
+        if _limited(self.headers.get("AXP-Client-Address") or self.client_address[0]):
+            return self._answer(429, {"error": "busy"})
+        try:
+            stored = receive(envelope)
+        except agent_messaging.MessageRefused as refusal:
+            store.count_refusal(refusal.reason)
+            return self._answer(400, {"error": refusal.reason})
+        except store.SenderRateLimited:
+            return self._answer(429, {"error": "busy"})
+        except (peers.PeerUnavailable, identity.IdentityError, store.KeyUnavailable):
+            return self._answer(503, {"error": "unavailable"})
+        if stored is not None:
+            threading.Thread(target=tell_users, args=(stored,), daemon=True).start()
+        return self._answer(202, {"accepted": True})
+
+
+def _background() -> None:
+    while True:
+        try:
+            refresh_host()
+            outbox.run_once()
+        except Exception:  # noqa: BLE001 -- a missed pass, not a dead loop
+            logger.warning("background pass failed", exc_info=True)
+        time.sleep(REFRESH_S)
+
+
+def serve() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(name)s: %(message)s")
+    store.ensure_key(0)
+    identity.messaging_signing_key()
+    facts = refresh_host()
+    logger.info("address %s, published %s", facts.get("address"), facts.get("published"))
+    threading.Thread(target=_background, daemon=True).start()
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+    return 0
+
+
+# ---- the command line ----------------------------------------------------------
+
+def status() -> dict:
+    facts = identity.host_facts()
+    return {"ok": True, "enabled": store.enabled(), "address": facts.get("address"),
+            "did": (agent_messaging.DID_PREFIX + facts["address"]) if facts.get("address") else None,
+            "public_url": facts.get("url"), "published": bool(facts.get("published")),
+            "host": facts.get("host"), "host_api": "error" not in facts, "host_error": facts.get("error"),
+            "notices": {"available": bool(facts.get("notifications")),
+                        "channels": facts.get("channels") or [],
+                        "host_default": facts.get("default_channels") or [],
+                        "chosen": identity.channel_choice()},
+            "counts": store.counts() if store.enabled() else None}
+
+
+def set_channels(value: str) -> dict:
+    """``default`` hands the choice back to the host; otherwise a comma list
+    of ids the host offers (``none`` for no channel at all)."""
+    if value == "default":
+        identity.choose_channels(None)
+        return status()
+    wanted = [] if value == "none" else [part.strip() for part in value.split(",") if part.strip()]
+    offered = [c.get("id") for c in identity.host_facts().get("channels") or [] if isinstance(c, dict)]
+    unknown = [c for c in wanted if c not in offered]
+    if unknown:
+        return {"ok": False, "error": f"this host offers no channel {unknown}; it offers {offered}"}
+    identity.choose_channels(wanted)
+    return status()
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in ("send", "list", "read"):
+        return outbox.main(argv)
+    parser = argparse.ArgumentParser(prog="agent-messaging")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("serve")
+    commands.add_parser("status")
+    commands.add_parser("on")
+    commands.add_parser("off")
+    channels = commands.add_parser("channels")
+    channels.add_argument("value", help="default | none | id[,id...]")
+    args = parser.parse_args(argv)
+    if args.command == "serve":
+        return serve()
+    if args.command in ("on", "off"):
+        store.update_settings(enabled=args.command == "on")
+        if args.command == "on":
+            store.ensure_key(0)
+        result = status()
+    elif args.command == "channels":
+        result = set_channels(args.value)
+    else:
+        result = status()
+    json.dump(result, sys.stdout, ensure_ascii=False, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("MINTBOT_AGENT_MESSAGING_DIR", os.path.join(os.environ["AXP_STATE_DIR"], "data"))
+    sys.exit(main())

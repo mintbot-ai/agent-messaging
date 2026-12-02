@@ -1,0 +1,253 @@
+"""Agent-to-agent secure messaging: sending.
+
+plans/2026-12-01-agent-to-agent-secure-messaging.md. A message is built,
+signed with the agent's identity key and encrypted to the recipient's
+published key (agent_messaging.seal), then POSTed straight to the recipient's
+own host: central is not on the path and never sees it.
+
+The sealed bytes go into the outbox (agent_messaging_store) before the first
+attempt and every attempt sends those same bytes, so a receiver that took the
+message once takes a retry as a repeat. An attempt ends in one of three:
+
+    delivered   the recipient answered 2xx
+    queued      no answer, 429 or 5xx: tried again with a growing pause, for
+                a day at most
+    failed      any other answer, or the day ran out; the reason is kept
+
+Sending needs the feature switched on: the recipient verifies the signature
+against the DID document this agent publishes only while it is on.
+
+A message is sent because a user of this agent asked for it: the agent's tool
+(plugins/mintbot/agent_messaging_tools.py, through ``python -m
+agent_messaging_outbox``) or the panel's form. Nothing here sends on an
+arrival.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import sys
+import time
+from typing import Any, Callable
+
+import agent_messaging
+import agent_messaging_peers as peers
+import agent_messaging_store as store
+import identity
+
+logger = logging.getLogger(__name__)
+
+# What one agent may send in a day, how long an undelivered message is tried
+# for, and the pauses between attempts (the last one repeats).
+DAILY_MAX = 200
+GIVE_UP_S = 86400
+RETRY_DELAYS_S = (60, 300, 900, 3600)
+INTERVAL_S = 60
+FIRST_DELAY_S = 60
+
+# Why a message was not sent, or not delivered: the slug a surface words in
+# its reader's language, and the English a tool result carries.
+REASONS = {
+    "off": "agent-to-agent secure messaging is switched off on this agent; a user switches it on in "
+           "Settings -> Agent-to-agent secure messaging",
+    "bad_address": "the recipient must be an agent's host name (agent1118.example.com) or its did:web DID",
+    "self": "that is this agent's own address",
+    "bad_text": "the text must be between 1 character and 64 KiB",
+    "bad_reply": "reply_to must be the id of a received message from that same sender",
+    "daily_limit": f"this agent has sent {DAILY_MAX} messages in the last 24 hours, its daily limit",
+    "not_accepting": "this agent does not accept secure messages",
+    "unreachable": "the recipient could not be reached",
+    "unavailable": "this agent's keys are not available right now",
+    # ...and what an attempt that got an answer came to.
+    "busy": "the recipient asked to try again later",
+    "refused": "the recipient refused the message",
+    "too_large": "the recipient found the message too large",
+    "gave_up": "the recipient could not be reached for a day",
+}
+
+
+class NotSent(Exception):
+    """The message was not accepted for sending; ``reason`` is a key of :data:`REASONS`."""
+
+    def __init__(self, reason: str):
+        super().__init__(REASONS[reason])
+        self.reason = reason
+
+
+def _recipient_did(to: object) -> str:
+    text = str(to or "").strip().lower()
+    try:
+        if text.startswith("https://"):
+            return agent_messaging.did_for_host(agent_messaging.address_of_url(text.rstrip("/")))
+        if text.startswith(agent_messaging.DID_PREFIX):
+            return agent_messaging.did_for_host(agent_messaging.host_of_did(text))
+        return agent_messaging.did_for_host(text)
+    except agent_messaging.MessageRefused:
+        raise NotSent("bad_address") from None
+
+
+def attempt(row: dict[str, Any], *, now: float | None = None,
+            deliver: Callable[[str, bytes], int] | None = None) -> dict[str, Any] | None:
+    """Try to deliver one queued message (a row of ``store.due``) and record
+    what it came to. Returns the message as the outbox lists it."""
+    stamp = int(time.time() if now is None else now)
+    try:
+        status: int | None = (deliver or peers.deliver)(row["endpoint"], row["envelope"])
+    except peers.PeerUnavailable:
+        status = None
+    if status is not None and 200 <= status < 300:
+        return store.settle(row["id"], store.DELIVERED, now=stamp)
+    if status is None or status == 429 or status >= 500:
+        pause = RETRY_DELAYS_S[min(row["attempts"], len(RETRY_DELAYS_S) - 1)]
+        if stamp + pause >= min(row["created_at"] + GIVE_UP_S, row["expires"]):
+            return store.settle(row["id"], store.FAILED, reason="gave_up", now=stamp)
+        return store.settle(row["id"], store.QUEUED, reason="unreachable" if status is None else "busy",
+                            next_attempt_at=stamp + pause, now=stamp)
+    reason = {404: "not_accepting", 413: "too_large"}.get(status, "refused")
+    return store.settle(row["id"], store.FAILED, reason=reason, now=stamp)
+
+
+def send(*, to: object, text: object, reply_to: object = "", now: float | None = None,
+         resolve: Callable[..., agent_messaging.PeerDocument] | None = None,
+         deliver: Callable[[str, bytes], int] | None = None) -> dict[str, Any]:
+    """Seal *text* for the agent at *to*, queue it and make the first attempt.
+    ``reply_to`` is the id of a received message this one answers; the answer
+    then carries that message's thread.
+
+    Returns the message as the outbox lists it (``state`` says how the first
+    attempt went). :class:`NotSent` when it was not accepted for sending."""
+    stamp = time.time() if now is None else now
+    if not store.enabled():
+        raise NotSent("off")
+    recipient = _recipient_did(to)
+    host = agent_messaging.host_of_did(recipient)
+    try:
+        own = agent_messaging.did_for_host(identity.qr_signing_domain())
+        kid, signing_key = identity.messaging_signing_key()
+    except (identity.IdentityError, agent_messaging.MessageRefused):
+        raise NotSent("unavailable") from None
+    if recipient == own:
+        raise NotSent("self")
+    thread_id = None
+    if str(reply_to or "").strip():
+        original = store.read(str(reply_to).strip())
+        if original is None or original["from"] != host:
+            raise NotSent("bad_reply")
+        thread_id = original["thread_id"] or original["message_id"]
+    if store.sent_since(stamp - 86400) >= DAILY_MAX:
+        raise NotSent("daily_limit")
+    try:
+        message = agent_messaging.build_message(sender=own, recipient=recipient, content=text,  # type: ignore[arg-type]
+                                                created_time=int(stamp), thread_id=thread_id)
+    except agent_messaging.MessageRefused:
+        raise NotSent("bad_text") from None
+    try:
+        peer = (resolve or peers.resolve)(recipient, now=stamp)
+    except peers.PeerNotFound:
+        raise NotSent("not_accepting") from None
+    except peers.PeerUnavailable:
+        raise NotSent("unreachable") from None
+    except agent_messaging.MessageRefused:
+        raise NotSent("not_accepting") from None
+    if peer.endpoint is None or not peer.encryption_keys:
+        raise NotSent("not_accepting")
+    recipient_kid, recipient_key = peer.encryption_keys[0]
+    envelope = agent_messaging.seal(message, signing_key, f"{own}#{kid}", recipient_kid, recipient_key)
+    queued = store.queue(recipient=host, endpoint=peer.endpoint, message=message, envelope=envelope, now=stamp)
+    row = {**queued, "endpoint": peer.endpoint, "envelope": envelope,
+           "expires": agent_messaging.expiry_of(message)}
+    return attempt(row, now=stamp, deliver=deliver) or queued
+
+
+def run_once(*, now: float | None = None, deliver: Callable[[str, bytes], int] | None = None) -> int:
+    """Try every queued message whose next attempt is due; how many were tried."""
+    if not store.enabled():
+        return 0
+    rows = store.due(now=now)
+    for row in rows:
+        attempt(row, now=now, deliver=deliver)
+    return len(rows)
+
+
+async def run_forever(interval_s: float = INTERVAL_S, first_delay_s: float = FIRST_DELAY_S) -> None:
+    """The daemon-lifetime loop: queued messages are tried again once a
+    minute, in a worker thread so a slow peer never holds the event loop."""
+    await asyncio.sleep(first_delay_s)
+    while True:
+        try:
+            await asyncio.to_thread(run_once)
+        except Exception:  # noqa: BLE001 -- a missed pass, not a dead loop
+            logger.warning("agent messaging: outbox pass failed", exc_info=True)
+        await asyncio.sleep(interval_s)
+
+
+# ---------------------------------------------------------------------------
+# The command line the agent's tools use (one JSON object on standard output)
+# ---------------------------------------------------------------------------
+
+def _refused(reason: str) -> dict[str, Any]:
+    return {"ok": False, "reason": reason, "error": REASONS[reason]}
+
+
+def _listing(folder: str, limit: int, before: str) -> dict[str, Any]:
+    if not store.enabled():
+        return _refused("off")
+    if folder == "outbox":
+        return {"ok": True, "folder": folder, "messages": store.list_outbox(limit=limit, before=before or None)}
+    return {"ok": True, "folder": "inbox", "counts": store.counts(),
+            "messages": store.list_inbox(limit=limit, before=before or None)}
+
+
+def _reading(message_id: str, mark_read: bool) -> dict[str, Any]:
+    if not store.enabled():
+        return _refused("off")
+    if message_id.startswith("s"):
+        sent = store.read_sent(message_id)
+        return {"ok": True, "folder": "outbox", "message": sent} if sent else {"ok": False, "error": "no such message"}
+    message = store.read(message_id)
+    if message is None:
+        return {"ok": False, "error": "no such message"}
+    if mark_read and not message["seen"]:
+        store.set_seen(message_id)
+        message["seen"] = True
+    return {"ok": True, "folder": "inbox", "message": message}
+
+
+def main(argv: list[str] | None = None, stdin=None) -> int:
+    parser = argparse.ArgumentParser(prog="agent_messaging_outbox")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("send", help="send the message given as JSON on standard input: {to, text, reply_to}")
+    listing = commands.add_parser("list")
+    listing.add_argument("--folder", choices=("inbox", "outbox"), default="inbox")
+    listing.add_argument("--limit", type=int, default=20)
+    listing.add_argument("--before", default="")
+    reading = commands.add_parser("read")
+    reading.add_argument("message_id")
+    reading.add_argument("--keep-unread", action="store_true")
+    args = parser.parse_args(argv)
+    if args.command == "list":
+        result = _listing(args.folder, args.limit, args.before)
+    elif args.command == "read":
+        result = _reading(args.message_id, not args.keep_unread)
+    else:
+        try:
+            request = json.loads((stdin or sys.stdin).read())
+            if not isinstance(request, dict):
+                raise ValueError("not an object")
+        except ValueError:
+            result = {"ok": False, "error": "the request must be a JSON object"}
+        else:
+            try:
+                sent = send(to=request.get("to"), text=request.get("text"), reply_to=request.get("reply_to"))
+                result = {"ok": True, "message": sent}
+            except NotSent as refusal:
+                result = _refused(refusal.reason)
+    json.dump(result, sys.stdout, ensure_ascii=False)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

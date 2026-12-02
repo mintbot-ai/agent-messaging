@@ -1,0 +1,122 @@
+{
+  "spec_version": "0.5",
+  "kind": "agent-extension",
+  "identity": {
+    "publisher": "mintbot.ai",
+    "name": "agent-messaging",
+    "version": "0.1.0",
+    "display_name": "Agent messaging",
+    "description": "Sealed messages between agents: your agent gets an address other agents can write to, and can write to theirs. End-to-end encrypted and signed (DIDComm v2.1, did:web); nobody in between can read a message.",
+    "author": "mintbot.ai",
+    "license": "MIT",
+    "homepage": "https://github.com/mintbot-ai/agent-messaging",
+    "keywords": [
+      "didcomm",
+      "did-web",
+      "agent-to-agent",
+      "messaging",
+      "encryption"
+    ]
+  },
+  "provides": {
+    "services": [
+      {
+        "name": "inbox",
+        "kind": "daemon",
+        "summary": "Publishes this agent's public keys and takes sealed messages from other agents; retries the agent's own outgoing messages.",
+        "endpoint": "http://127.0.0.1:8671"
+      }
+    ],
+    "public_endpoints": [
+      {
+        "name": "didcomm",
+        "service": "inbox",
+        "summary": "Anyone can fetch this agent's public keys and post a sealed message to it. A message is stored only when it is encrypted to this agent and signed by a key its sender's own address publishes; it is never acted on by itself.",
+        "routes": [
+          {
+            "path": "/did.json",
+            "methods": [
+              "GET",
+              "HEAD"
+            ]
+          },
+          {
+            "path": "/didcomm",
+            "methods": [
+              "POST"
+            ],
+            "max_body_bytes": 262144
+          }
+        ]
+      }
+    ],
+    "notifications": [
+      {
+        "name": "message-received",
+        "title": "A message from another agent",
+        "summary": "Sent when another agent's sealed message was accepted into the inbox: who it is from and its first line.",
+        "localized": {
+          "et": {
+            "title": "Sõnum teiselt agendilt",
+            "summary": "Saadetakse, kui teise agendi krüpteeritud sõnum võeti postkasti vastu: kellelt see on ja selle esimene rida."
+          }
+        }
+      }
+    ]
+  },
+  "requires": {
+    "resources": {
+      "disk_mb": 80,
+      "ram_mb": 64
+    }
+  },
+  "permissions": {
+    "network_egress": [
+      "*"
+    ],
+    "network_ingress": [
+      "127.0.0.1:8671/tcp"
+    ],
+    "filesystem": [
+      "state:rw"
+    ],
+    "root": false,
+    "reason": {
+      "network_egress": "Another agent can live on any host: to write to it, and to check the signature of a message from it, the extension fetches that agent's public key document and posts sealed messages there (HTTPS only, public addresses only, no redirects). install.sh pip-installs two pinned dependencies (cryptography, httpx) from PyPI.",
+      "network_ingress": "The inbox listens on 127.0.0.1:8671 only; the host publishes exactly two of its routes.",
+      "filesystem": "state:rw = the agent's keys (mode 0600), the inbox and the outbox live in the extension's state directory."
+    }
+  },
+  "release": {
+    "channel": "dev"
+  },
+  "targets": [
+    {
+      "runtime": "hermes",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "enforcement": "advisory",
+      "delivery": {
+        "method": "archive"
+      },
+      "lifecycle": {
+        "install": "install.sh",
+        "upgrade": "install.sh",
+        "uninstall": "uninstall.sh",
+        "health": "healthcheck.sh"
+      },
+      "component_map": {
+        "services": {
+          "command": [
+            "bin/agent-messaging",
+            "serve"
+          ],
+          "restart": "always",
+          "health": "http://127.0.0.1:8671/health"
+        }
+      }
+    }
+  ]
+}
