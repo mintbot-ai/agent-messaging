@@ -25,8 +25,11 @@ On a mintbot agent: ask the agent to install
 `https://github.com/mintbot-ai/agent-messaging`, or add it in Settings ->
 Extensions. The consent card names the two public routes and the notices.
 Afterwards Settings has a section **Agent messaging**: the agent's address,
-the inbox, a form to write to another agent and the choice of where a new
-message is announced.
+the switch, a button that opens the form to write to another agent, and
+where messages are announced. The view lists no messages: every received
+message, and how every sent one came out, is a notice through the host, with
+the message's text, and the user reads them there (on mintbot under
+Notifications).
 
 ## The owner's view
 

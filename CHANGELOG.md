@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The owner's view is quieter, in outlined cards: the agent's address stands
+  out (the host in full weight, a copy button), the switch is a switch, and
+  writing to another agent opens in a window of its own. It lists no messages
+  any more: received and sent ones are read in the host's notices. Refusals
+  read in the view's language.
 - Notices: a sent message is announced when it is delivered
   (`message-sent`) or given up on (`message-not-delivered`), once, whether
   the view or the agent's command line sent it. A notice carries the

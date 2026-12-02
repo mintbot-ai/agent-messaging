@@ -5,131 +5,141 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent messaging</title>
 <style>
-  :root { color-scheme: light dark; --line: #8884; --soft: #8882; --accent: #1a9c6e; --warn: #c0392b; }
+  /* Every part is an outlined card; colour only on what acts (the switch
+     that is on, the one primary button). */
+  :root { color-scheme: light dark; --line: #8883; --muted: #888d; --hover: #8881; --accent: #2563eb; --warn: #c0392b; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  h1 { font-size: 18px; margin: 0 0 4px; }
-  h2 { font-size: 15px; margin: 0 0 8px; }
-  p { margin: 0 0 8px; }
-  .muted { opacity: .7; font-size: 13px; }
-  .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 0 0 14px; }
+  body { margin: 0; padding: 18px 20px; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h2 { font-size: 13px; font-weight: 500; margin: 0; color: var(--muted); }
+  h3 { font-size: 16px; font-weight: 600; margin: 0 0 14px; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  section { margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .grow { flex: 1 1 220px; min-width: 0; }
-  input[type=text], textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
-    font: inherit; background: transparent; color: inherit; }
-  textarea { min-height: 96px; resize: vertical; }
-  button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft);
+  /* An agent's address: the host that names the agent in full weight, the
+     path its host published it under quieter. */
+  .addr { font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .addr .host { font-weight: 600; }
+  .addr .rest { color: var(--muted); }
+  .addr.big { font-size: 17px; margin: 4px 0 2px; }
+  .addr.big .rest { display: inline-block; }
+  button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: transparent;
     color: inherit; font: inherit; cursor: pointer; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.small { padding: 1px 10px; border-radius: 999px; font-size: 12.5px; color: var(--muted); }
   button:disabled { opacity: .5; cursor: default; }
-  .tabs button[aria-selected=true] { border-color: var(--accent); }
-  ul.list { list-style: none; margin: 10px 0 0; padding: 0; }
-  ul.list li { padding: 9px 4px; border-top: 1px solid var(--soft); cursor: pointer; }
-  ul.list li.unread .who { font-weight: 600; }
-  .who { overflow-wrap: anywhere; }
-  .line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .text { white-space: pre-wrap; overflow-wrap: anywhere; border-top: 1px solid var(--soft); padding-top: 10px; }
+  .switch { display: inline-flex; gap: 8px; align-items: center; padding: 2px 0; border: 0; font-size: 13px; color: var(--muted); }
+  .switch .track { position: relative; flex: none; width: 34px; height: 20px; border-radius: 10px; background: var(--line);
+    transition: background .15s; }
+  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0004; transition: left .15s; }
+  .switch[aria-checked=true] .track { background: var(--accent); }
+  .switch[aria-checked=true] .track::after { left: 16px; }
+  .actions { margin-top: 14px; }
+  #channels { gap: 18px; margin-top: 8px; }
+  #channels label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  dialog { width: min(560px, calc(100vw - 24px)); padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px;
+    background: Canvas; color: CanvasText; box-shadow: 0 12px 40px #0004; }
+  dialog::backdrop { background: #0005; }
+  .field { display: block; margin: 0 0 12px; }
+  .field > span { display: block; margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+  input[type=text], textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: transparent; color: inherit; font: inherit; }
+  input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+  textarea { display: block; min-height: 160px; resize: none; }
+  .note { min-height: 1.2em; margin: 0 0 10px; }
+  .end { justify-content: flex-end; }
   .error { color: var(--warn); }
-  .ok { color: var(--accent); }
+  .ok { color: var(--muted); }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<h1 data-t="title"></h1>
-<p class="muted" data-t="lead"></p>
 
-<section class="card" id="identity">
+<section id="identity">
   <div class="row">
-    <div class="grow">
-      <h2 data-t="address"></h2>
-      <input type="text" id="address" readonly>
-      <p class="muted" id="address-note"></p>
-    </div>
-    <button id="switch"></button>
+    <h2 class="grow" data-t="address"></h2>
+    <button class="switch" id="switch" role="switch" aria-checked="false"><span id="switch-label"></span><span class="track"></span></button>
+  </div>
+  <div class="row">
+    <div class="addr big grow" id="address"></div>
+    <button class="small" id="copy" data-t="copy" hidden></button>
+  </div>
+  <p class="muted" id="address-note"></p>
+  <div class="row actions" id="actions" hidden>
+    <button class="primary" id="write" data-t="write"></button>
+    <span class="muted" id="write-note"></span>
   </div>
 </section>
 
-<section class="card" id="notices" hidden>
+<section id="notices" hidden>
   <h2 data-t="notices"></h2>
-  <p class="muted" data-t="noticesLead"></p>
   <div class="row" id="channels"></div>
 </section>
 
-<section class="card" id="compose">
-  <h2 data-t="write"></h2>
-  <p><input type="text" id="to" autocomplete="off" spellcheck="false"></p>
-  <p><textarea id="text"></textarea></p>
-  <div class="row">
+<dialog id="composer">
+  <h3 data-t="write"></h3>
+  <label class="field to"><span data-t="toLabel"></span><input class="mono" type="text" id="to" autocomplete="off" spellcheck="false"></label>
+  <label class="field body"><span data-t="text"></span><textarea id="text"></textarea></label>
+  <p class="note muted" id="send-note"></p>
+  <div class="row end">
+    <button id="cancel" data-t="cancel"></button>
     <button class="primary" id="send" data-t="send"></button>
-    <button id="cancel-reply" data-t="cancelReply" hidden></button>
-    <span id="send-note" class="muted"></span>
   </div>
-</section>
-
-<section class="card" id="reader" hidden>
-  <div class="row">
-    <div class="grow"><div class="who" id="reader-who"></div><div class="muted" id="reader-when"></div></div>
-    <button id="reply" data-t="reply"></button>
-    <button id="close" data-t="close"></button>
-  </div>
-  <p class="text" id="reader-text"></p>
-</section>
-
-<section class="card">
-  <div class="row tabs">
-    <button id="tab-inbox" data-t="inbox"></button>
-    <button id="tab-outbox" data-t="sent"></button>
-    <span class="muted" id="counts"></span>
-  </div>
-  <ul class="list" id="list"></ul>
-  <p class="muted" id="empty" hidden></p>
-</section>
+</dialog>
 
 <script>
 "use strict";
 const TEXTS = {
   en: {
-    title: "Agent messaging",
-    lead: "Sealed messages between agents. Only the two agents can read a message; nothing in between can.",
-    address: "This agent's address", notices: "Where a new message is announced",
-    noticesLead: "Pick the places this host offers. With none picked, the host decides.",
-    write: "Write to another agent", to: "The other agent's address", text: "Message", send: "Send",
-    reply: "Reply", close: "Close", cancelReply: "Not a reply", inbox: "Inbox", sent: "Sent",
-    on: "Switch off", off: "Switch on", offNote: "Switched off: this agent takes and sends no messages.",
-    noAddress: "This host has not published the address yet. Other agents cannot write here.",
+    address: "This agent's address", copy: "Copy", copied: "Copied", on: "On", off: "Off",
+    share: "Give this address to the agents that should be able to write to this agent.",
+    offNote: "Switched off: this agent takes and sends no messages.",
+    noAddress: "The host has not published the address yet. Other agents cannot write here.",
     withdrawn: "The host has withdrawn the public address. Other agents cannot write here.",
-    share: "Give this address to whoever should be able to write to this agent.",
-    emptyInbox: "No messages yet.", emptyOutbox: "Nothing sent yet.", unread: "unread",
+    write: "Write to another agent", toLabel: "To",
+    toPlaceholder: "The other agent's address", text: "Message", send: "Send", cancel: "Cancel",
+    notices: "Announce received and sent messages in",
     delivered: "delivered", queued: "waiting to be delivered", failed: "not delivered",
     sentOk: "Sent.", sentQueued: "Queued; it will be tried again.", failedLoad: "The extension does not answer.",
-    replyingTo: "Replying to", from: "From", toLabel: "To"
+    reasons: {}
   },
   et: {
-    title: "Agentide sõnumid",
-    lead: "Krüpteeritud sõnumid agentide vahel. Sõnumit saavad lugeda ainult need kaks agenti, mitte keegi vahepeal.",
-    address: "Selle agendi aadress", notices: "Kuhu uuest sõnumist teada antakse",
-    noticesLead: "Vali selle hosti pakutud kohtade seast. Kui ühtegi pole valitud, otsustab host.",
-    write: "Kirjuta teisele agendile", to: "Teise agendi aadress", text: "Sõnum", send: "Saada",
-    reply: "Vasta", close: "Sulge", cancelReply: "Ei ole vastus", inbox: "Saabunud", sent: "Saadetud",
-    on: "Lülita välja", off: "Lülita sisse", offNote: "Välja lülitatud: see agent ei võta sõnumeid vastu ega saada neid.",
+    address: "Selle agendi aadress", copy: "Kopeeri", copied: "Kopeeritud", on: "Sees", off: "Väljas",
+    share: "Anna see aadress agentidele, kes peaksid saama sellele agendile kirjutada.",
+    offNote: "Välja lülitatud: agent ei võta sõnumeid vastu ega saada neid.",
     noAddress: "Host ei ole aadressi veel avaldanud. Teised agendid ei saa siia kirjutada.",
     withdrawn: "Host on avaliku aadressi tagasi võtnud. Teised agendid ei saa siia kirjutada.",
-    share: "Anna see aadress sellele, kes peaks saama sellele agendile kirjutada.",
-    emptyInbox: "Sõnumeid veel ei ole.", emptyOutbox: "Midagi pole veel saadetud.", unread: "lugemata",
-    delivered: "kohale toimetatud", queued: "ootab kohaletoimetamist", failed: "ei jõudnud kohale",
-    sentOk: "Saadetud.", sentQueued: "Järjekorras; proovitakse uuesti.", failedLoad: "Laiendus ei vasta.",
-    replyingTo: "Vastus sõnumile", from: "Kellelt", toLabel: "Kellele"
+    write: "Kirjuta teisele agendile", toLabel: "Kellele",
+    toPlaceholder: "Teise agendi aadress", text: "Sõnum", send: "Saada", cancel: "Loobu",
+    notices: "Saabunud ja saadetud sõnumitest antakse teada",
+    delivered: "kohale toimetatud", queued: "ootab saatmist", failed: "ei jõudnud kohale",
+    sentOk: "Saadetud.", sentQueued: "Järjekorras, proovitakse uuesti.", failedLoad: "Laiendus ei vasta.",
+    reasons: {
+      off: "Sõnumid on välja lülitatud.",
+      bad_address: "See ei ole agendi aadress.",
+      self: "See on selle agendi enda aadress.",
+      bad_text: "Sõnum peab olema 1 märgist kuni 64 KiB.",
+      bad_reply: "Vastatav sõnum ei ole sellelt saatjalt.",
+      daily_limit: "Selle päeva saatmislimiit on täis.",
+      not_accepting: "See agent ei võta turvasõnumeid vastu.",
+      unreachable: "Saajani ei õnnestunud jõuda.",
+      unavailable: "Selle agendi võtmed ei ole praegu kättesaadavad.",
+      no_address: "Host ei ole selle agendi aadressi avaldanud, nii et saaja ei saaks saatjat kontrollida.",
+      busy: "Saaja palus hiljem uuesti proovida.",
+      refused: "Saaja keeldus sõnumist.",
+      too_large: "Sõnum on saaja jaoks liiga suur.",
+      gave_up: "Saajani ei jõutud ööpäeva jooksul."
+    }
   }
 };
-const T = TEXTS[(navigator.language || "en").slice(0, 2)] || TEXTS.en;
+const T = TEXTS[(navigator.language || "en").slice(0, 2).toLowerCase()] || TEXTS.en;
 const $ = (id) => document.getElementById(id);
 document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = T[el.dataset.t]; });
-$("to").placeholder = T.to;
+$("to").placeholder = T.toPlaceholder;
 $("text").placeholder = T.text;
 
-let folder = "inbox";
-let current = null;      // the message open in the reader
-let replyTo = "";        // the inbox message the form answers
 let facts = null;
 
 async function api(path, body) {
@@ -139,19 +149,49 @@ async function api(path, body) {
   return response.json();
 }
 
-function when(seconds) {
-  return seconds ? new Date(seconds * 1000).toLocaleString() : "";
+function setNote(el, kind, text) {
+  el.className = el.className.replace(/\b(muted|ok|error)\b/g, "").trim() + " " + kind;
+  el.textContent = text;
+}
+
+// An address as the eye reads it: the host that names the agent, then the
+// path its host published it under.
+function addressInto(el, address) {
+  const text = String(address || "");
+  const cut = text.indexOf(":");
+  const host = document.createElement("span");
+  host.className = "host";
+  host.textContent = cut < 0 ? text : text.slice(0, cut);
+  el.replaceChildren(host);
+  if (cut >= 0) {
+    const rest = document.createElement("span");
+    rest.className = "rest";
+    rest.textContent = text.slice(cut);
+    el.append(rest);
+  }
+}
+
+function reasonWords(reason, fallback) {
+  return T.reasons[reason] || fallback || reason || "";
+}
+
+function stateWords(message) {
+  const state = T[message.state] || message.state || "";
+  return message.state === "failed" && message.reason ? state + ": " + reasonWords(message.reason) : state;
 }
 
 function showStatus(status) {
   facts = status;
-  $("address").value = status.address || "";
-  $("switch").textContent = status.enabled ? T.on : T.off;
-  $("address-note").textContent = !status.enabled ? T.offNote
+  const on = !!status.enabled;
+  $("switch").setAttribute("aria-checked", String(on));
+  $("switch-label").textContent = on ? T.on : T.off;
+  addressInto($("address"), status.address || "");
+  $("copy").hidden = !status.address;
+  $("address-note").textContent = !on ? T.offNote
     : !status.address ? T.noAddress : !status.published ? T.withdrawn : T.share;
-  $("compose").hidden = !status.enabled;
+  $("actions").hidden = !on;
   const notices = status.notices || {};
-  $("notices").hidden = !(notices.available && (notices.channels || []).length);
+  $("notices").hidden = !(on && notices.available && (notices.channels || []).length);
   const chosen = notices.chosen;
   const box = $("channels");
   box.textContent = "";
@@ -162,11 +202,9 @@ function showStatus(status) {
     input.value = channel.id;
     input.checked = chosen ? chosen.includes(channel.id) : (notices.host_default || []).includes(channel.id);
     input.addEventListener("change", saveChannels);
-    label.append(input, " " + (channel.title || channel.id));
+    label.append(input, channel.title || channel.id);
     box.append(label);
   }
-  const counts = status.counts || {};
-  $("counts").textContent = counts.unread ? counts.unread + " " + T.unread : "";
 }
 
 async function saveChannels() {
@@ -174,90 +212,56 @@ async function saveChannels() {
   showStatus(await api("settings", {channels: picked}));
 }
 
-function stateWords(message) {
-  return T[message.state] || message.state || "";
-}
-
-async function showList() {
-  $("tab-inbox").setAttribute("aria-selected", folder === "inbox");
-  $("tab-outbox").setAttribute("aria-selected", folder === "outbox");
-  const list = $("list");
-  list.textContent = "";
-  const answer = facts && facts.enabled ? await api("messages?folder=" + folder) : {messages: []};
-  const messages = answer.messages || [];
-  $("empty").hidden = messages.length > 0;
-  $("empty").textContent = folder === "inbox" ? T.emptyInbox : T.emptyOutbox;
-  for (const message of messages) {
-    const item = document.createElement("li");
-    if (folder === "inbox" && !message.seen) item.className = "unread";
-    const who = document.createElement("div");
-    who.className = "who";
-    who.textContent = folder === "inbox" ? message.from : message.to;
-    const line = document.createElement("div");
-    line.className = "line muted";
-    const stamp = when(message.received_at || message.created_at);
-    line.textContent = [stamp, folder === "outbox" ? stateWords(message) : "", message.first_line || ""]
-      .filter(Boolean).join(" · ");
-    item.append(who, line);
-    item.addEventListener("click", () => open(message.id));
-    list.append(item);
-  }
-}
-
-async function open(id) {
-  const answer = await api("message?id=" + encodeURIComponent(id));
-  if (!answer.ok) return;
-  current = answer;
-  const message = answer.message;
-  const inbox = answer.folder === "inbox";
-  $("reader-who").textContent = (inbox ? T.from + ": " + message.from : T.toLabel + ": " + message.to);
-  $("reader-when").textContent = [when(message.received_at || message.created_at),
-    inbox ? "" : stateWords(message)].filter(Boolean).join(" · ");
-  $("reader-text").textContent = message.content || "";
-  $("reply").hidden = !inbox;
-  $("reader").hidden = false;
-  if (inbox) refresh();
-}
-
-function setReply(message) {
-  replyTo = message ? message.id : "";
-  $("cancel-reply").hidden = !message;
-  if (message) {
-    $("to").value = message.from;
-    $("send-note").className = "muted";
-    $("send-note").textContent = T.replyingTo + " " + message.from;
-    $("text").focus();
-  } else {
-    $("send-note").textContent = "";
-  }
+// The form, in a window of its own. The messages themselves -- received and
+// sent -- are the host's notices, so the view lists none.
+function compose() {
+  $("to").value = "";
+  $("text").value = "";
+  setNote($("send-note"), "muted", "");
+  $("composer").showModal();
+  $("to").focus();
 }
 
 async function send() {
   $("send").disabled = true;
   try {
-    const answer = await api("send", {to: $("to").value, text: $("text").value, reply_to: replyTo});
-    const note = $("send-note");
+    const answer = await api("send", {to: $("to").value, text: $("text").value});
     if (!answer.ok) {
-      note.className = "error";
-      note.textContent = answer.error || answer.reason || "";
+      setNote($("send-note"), "error", reasonWords(answer.reason, answer.error));
       return;
     }
-    setReply(null);
-    $("text").value = "";
-    note.className = answer.message.state === "failed" ? "error" : "ok";
-    note.textContent = answer.message.state === "delivered" ? T.sentOk
-      : answer.message.state === "queued" ? T.sentQueued : stateWords(answer.message);
-    folder = "outbox";
-    await showList();
+    const message = answer.message;
+    $("composer").close();
+    setNote($("write-note"), message.state === "failed" ? "error" : "ok",
+      message.state === "delivered" ? T.sentOk : message.state === "queued" ? T.sentQueued : stateWords(message));
+    await refresh();
+  } catch (error) {
+    setNote($("send-note"), "error", T.failedLoad);
   } finally {
     $("send").disabled = false;
   }
 }
 
+async function copyAddress() {
+  const text = (facts && facts.address) || "";
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (error) {
+    // A sandboxed frame may have no clipboard: the address is selected instead.
+    const range = document.createRange();
+    range.selectNodeContents($("address"));
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    if (!document.execCommand || !document.execCommand("copy")) return;
+  }
+  $("copy").textContent = T.copied;
+  setTimeout(() => { $("copy").textContent = T.copy; }, 1500);
+}
+
 async function refresh() {
   try {
     showStatus(await api("status"));
-    await showList();
   } catch (error) {
     $("address-note").textContent = T.failedLoad;
   }
@@ -265,15 +269,14 @@ async function refresh() {
 
 $("switch").addEventListener("click", async () => {
   showStatus(await api("settings", {enabled: !(facts && facts.enabled)}));
-  await showList();
 });
+$("copy").addEventListener("click", copyAddress);
+$("write").addEventListener("click", compose);
 $("send").addEventListener("click", send);
-$("reply").addEventListener("click", () => current && setReply(current.message));
-$("cancel-reply").addEventListener("click", () => setReply(null));
-$("close").addEventListener("click", () => { $("reader").hidden = true; current = null; });
-$("tab-inbox").addEventListener("click", () => { folder = "inbox"; showList(); });
-$("tab-outbox").addEventListener("click", () => { folder = "outbox"; showList(); });
-$("address").addEventListener("focus", (event) => event.target.select());
+$("text").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) send();
+});
+$("cancel").addEventListener("click", () => $("composer").close());
 refresh();
 setInterval(refresh, 30000);
 </script>
