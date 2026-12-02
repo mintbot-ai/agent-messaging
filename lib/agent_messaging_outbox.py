@@ -59,6 +59,8 @@ REASONS = {
     "not_accepting": "this agent does not accept secure messages",
     "unreachable": "the recipient could not be reached",
     "unavailable": "this agent's keys are not available right now",
+    "no_address": "this host has not published this agent's address, so the recipient could not check who "
+                  "the message is from",
     # ...and what an attempt that got an answer came to.
     "busy": "the recipient asked to try again later",
     "refused": "the recipient refused the message",
@@ -123,9 +125,12 @@ def send(*, to: object, text: object, reply_to: object = "", now: float | None =
     recipient = _recipient_did(to)
     host = agent_messaging.host_of_did(recipient)
     try:
-        own = agent_messaging.did_for_host(identity.qr_signing_domain())
-        kid, signing_key = identity.messaging_signing_key()
+        own = agent_messaging.did_for_host(identity.own_address())
     except (identity.IdentityError, agent_messaging.MessageRefused):
+        raise NotSent("no_address") from None
+    try:
+        kid, signing_key = identity.messaging_signing_key()
+    except identity.IdentityError:
         raise NotSent("unavailable") from None
     if recipient == own:
         raise NotSent("self")

@@ -122,3 +122,9 @@ def test_unknown_routes_and_bad_bodies(view):
     assert view("/panel/api/nothing")[0] == 404
     assert view("/panel/other.html")[0] == 404
     assert view("/panel/api/send", ["not", "an", "object"])[0] == 400
+
+
+def test_without_an_address_nothing_is_sent_and_the_reason_says_so(view, monkeypatch):
+    identity.remember_host({"address": None, "published": False})
+    monkeypatch.setattr(service, "refresh_host", lambda: {})
+    assert view("/panel/api/send", {"to": "bob.example", "text": "hello"})[1]["reason"] == "no_address"
