@@ -3,6 +3,8 @@
 ``serve`` listens on loopback. The host publishes exactly two of its routes
 to the world (AXP SPEC 4.2.3): ``GET /did.json`` -- the agent's public keys
 -- and ``POST /didcomm`` -- where another agent posts a sealed message.
+Everything below ``/panel/`` is the owner's view (panel.py): the host shows
+it to a signed-in user and it answers only with the service's bearer token.
 Every request there is a stranger's: a message is opened with this agent's
 key, its signature checked against the key the SENDER's own address
 publishes, and only then stored. Storing is all that happens; the users
@@ -22,6 +24,7 @@ import threading
 import time
 from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
 
 import agent_messaging
 import agent_messaging_outbox as outbox
@@ -29,6 +32,8 @@ import agent_messaging_peers as peers
 import agent_messaging_store as store
 import host_api
 import identity
+import panel
+from version import __version__
 
 logger = logging.getLogger("agent-messaging")
 HOST, PORT = "127.0.0.1", 8671
@@ -68,6 +73,12 @@ def refresh_host() -> dict:
                          default_channels=notifications.get("default") or [])
     identity.remember_host(facts)
     return facts
+
+
+def fresh_status() -> dict:
+    """``status`` after asking the host again (the service's own answer)."""
+    refresh_host()
+    return status()
 
 
 def tell_users(stored: dict) -> None:
@@ -138,7 +149,9 @@ class Handler(BaseHTTPRequestHandler):
         logger.debug("%s " + format, self.address_string(), *args)
 
     def _answer(self, status: int, body: dict, content_type: str = "application/json") -> None:
-        raw = json.dumps(body).encode()
+        self._send(status, json.dumps(body, ensure_ascii=False).encode(), content_type)
+
+    def _send(self, status: int, raw: bytes, content_type: str) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(raw)))
@@ -147,9 +160,43 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(raw)
 
+    def _panel(self) -> None:
+        """The owner's view and its API: nothing without the service's token."""
+        allowed = panel.authorized(self.headers.get("Authorization"))
+        if not allowed:
+            self.close_connection = True
+            return self._answer(503 if allowed is None else 401, {"error": "unauthorized"})
+        target = urlsplit(self.path)
+        route = target.path[len(panel.PREFIX):]
+        if not route.startswith("/api/"):
+            document = panel.page() if route in ("/", "/index.html") and self.command in ("GET", "HEAD") else None
+            if document is None:
+                return self._answer(404, {"error": "not_found"})
+            return self._send(200, document, "text/html; charset=utf-8")
+        raw = b""
+        if self.command == "POST":
+            length = self.headers.get("Content-Length", "")
+            if not length.isdigit() or int(length) > panel.MAX_BODY_BYTES:
+                self.close_connection = True
+                return self._answer(413 if length.isdigit() else 411, {"error": "too_large"})
+            raw = self.rfile.read(int(length))
+        try:
+            code, body = panel.respond(self.command, route[len("/api/"):], target.query, raw,
+                                       status=fresh_status, choose=set_channels)
+        except Exception:  # noqa: BLE001 -- the view gets an answer, the log the reason
+            logger.warning("panel request failed", exc_info=True)
+            code, body = 500, {"ok": False, "error": "internal"}
+        return self._answer(code, body)
+
+    def _is_panel(self) -> bool:
+        path = urlsplit(self.path).path
+        return path == panel.PREFIX or path.startswith(panel.PREFIX + "/")
+
     def do_GET(self):  # noqa: N802
         if self.path == "/health":
-            return self._answer(200, {"status": "ok"})
+            return self._answer(200, {"status": "ok", "version": __version__})
+        if self._is_panel():
+            return self._panel()
         if self.path != "/did.json" or not store.enabled():
             return self._answer(404, {"error": "not_found"})
         try:
@@ -160,6 +207,8 @@ class Handler(BaseHTTPRequestHandler):
     do_HEAD = do_GET  # noqa: N815
 
     def do_POST(self):  # noqa: N802
+        if self._is_panel():
+            return self._panel()
         if self.path != "/didcomm" or not store.enabled():
             return self._answer(404, {"error": "not_found"})
         length = self.headers.get("Content-Length", "")
@@ -208,7 +257,7 @@ def serve() -> int:
 
 def status() -> dict:
     facts = identity.host_facts()
-    return {"ok": True, "enabled": store.enabled(), "address": facts.get("address"),
+    return {"ok": True, "version": __version__, "enabled": store.enabled(), "address": facts.get("address"),
             "did": (agent_messaging.DID_PREFIX + facts["address"]) if facts.get("address") else None,
             "public_url": facts.get("url"), "published": bool(facts.get("published")),
             "host": facts.get("host"), "host_api": "error" not in facts, "host_error": facts.get("error"),

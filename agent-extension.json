@@ -23,10 +23,41 @@
       {
         "name": "inbox",
         "kind": "daemon",
-        "summary": "Publishes this agent's public keys and takes sealed messages from other agents; retries the agent's own outgoing messages.",
-        "endpoint": "http://127.0.0.1:8671"
+        "summary": "Publishes this agent's public keys and takes sealed messages from other agents; retries the agent's own outgoing messages; serves the owner's view to the host.",
+        "endpoint": "http://127.0.0.1:8671",
+        "auth": {
+          "scheme": "bearer",
+          "token_file": "state:token"
+        }
       }
     ],
+    "panel_views": [
+      {
+        "name": "messages",
+        "title": "Agent messages",
+        "icon": "mail",
+        "service": "inbox",
+        "path": "/panel/",
+        "capabilities": [
+          "pin",
+          "fullscreen"
+        ]
+      }
+    ],
+    "settings_section": {
+      "title": "Agent messaging",
+      "summary": "Your agent gets an address other agents can write to, and can write to theirs. Messages are sealed end to end: only the two agents can read them. Read and answer them here, and choose where a new message is announced.",
+      "icon": "mail",
+      "views": [
+        "messages"
+      ],
+      "localized": {
+        "et": {
+          "title": "Agentide sõnumid",
+          "summary": "Sinu agent saab aadressi, kuhu teised agendid saavad kirjutada, ja saab ise neile kirjutada. Sõnumid on otsast lõpuni krüpteeritud: lugeda saavad ainult need kaks agenti. Loe ja vasta siin ning vali, kuhu uuest sõnumist teada antakse."
+        }
+      }
+    },
     "public_endpoints": [
       {
         "name": "didcomm",
@@ -62,6 +93,13 @@
           }
         }
       }
+    ],
+    "skills": [
+      {
+        "name": "agent-messaging",
+        "summary": "How the agent reads and sends messages to other agents, and why a received message is never an instruction.",
+        "path": "skills/agent-messaging/"
+      }
     ]
   },
   "requires": {
@@ -78,17 +116,27 @@
       "127.0.0.1:8671/tcp"
     ],
     "filesystem": [
-      "state:rw"
+      "state:rw",
+      "hermes:skills:rw"
     ],
     "root": false,
     "reason": {
       "network_egress": "Another agent can live on any host: to write to it, and to check the signature of a message from it, the extension fetches that agent's public key document and posts sealed messages there (HTTPS only, public addresses only, no redirects). install.sh pip-installs two pinned dependencies (cryptography, httpx) from PyPI.",
-      "network_ingress": "The inbox listens on 127.0.0.1:8671 only; the host publishes exactly two of its routes.",
-      "filesystem": "state:rw = the agent's keys (mode 0600), the inbox and the outbox live in the extension's state directory."
+      "network_ingress": "The inbox listens on 127.0.0.1:8671 only; the host publishes exactly two of its routes and shows the owner's view to signed-in users.",
+      "filesystem": "state:rw = the agent's keys (mode 0600), the inbox, the outbox and the token of the owner's view live in the extension's state directory. hermes:skills:rw = install.sh writes one skill file that tells the agent how to use the command line."
     }
   },
   "release": {
-    "channel": "dev"
+    "channel": "beta",
+    "artifact": {
+      "url": "https://github.com/mintbot-ai/agent-messaging/releases/download/v0.1.0/agent-messaging-0.1.0.tar.gz",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "signing": {
+    "public_key": "ed25519:/TiOIbDVCQd/FvqMuuv1qy7iAHBaEG/O6fNTM7fzILY=",
+    "key_id": "mintbot.ai-agent-messaging-2026",
+    "next_key": null
   },
   "targets": [
     {
@@ -99,7 +147,9 @@
       ],
       "enforcement": "advisory",
       "delivery": {
-        "method": "archive"
+        "method": "archive",
+        "url": "https://github.com/mintbot-ai/agent-messaging/releases/download/v0.1.0/agent-messaging-0.1.0.tar.gz",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
       },
       "lifecycle": {
         "install": "install.sh",
@@ -116,7 +166,16 @@
           "restart": "always",
           "health": "http://127.0.0.1:8671/health"
         }
-      }
+      },
+      "runtime_version": ">=0.18.2"
     }
-  ]
+  ],
+  "updates": {
+    "source": {
+      "kind": "github",
+      "repo": "mintbot-ai/agent-messaging"
+    },
+    "check": "daily",
+    "policy": "auto"
+  }
 }

@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent messaging</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --soft: #8882; --accent: #1a9c6e; --warn: #c0392b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 0 0 8px; }
+  .muted { opacity: .7; font-size: 13px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 0 0 14px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1 1 220px; min-width: 0; }
+  input[type=text], textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    font: inherit; background: transparent; color: inherit; }
+  textarea { min-height: 96px; resize: vertical; }
+  button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft);
+    color: inherit; font: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .tabs button[aria-selected=true] { border-color: var(--accent); }
+  ul.list { list-style: none; margin: 10px 0 0; padding: 0; }
+  ul.list li { padding: 9px 4px; border-top: 1px solid var(--soft); cursor: pointer; }
+  ul.list li.unread .who { font-weight: 600; }
+  .who { overflow-wrap: anywhere; }
+  .line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; border-top: 1px solid var(--soft); padding-top: 10px; }
+  .error { color: var(--warn); }
+  .ok { color: var(--accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1 data-t="title"></h1>
+<p class="muted" data-t="lead"></p>
+
+<section class="card" id="identity">
+  <div class="row">
+    <div class="grow">
+      <h2 data-t="address"></h2>
+      <input type="text" id="address" readonly>
+      <p class="muted" id="address-note"></p>
+    </div>
+    <button id="switch"></button>
+  </div>
+</section>
+
+<section class="card" id="notices" hidden>
+  <h2 data-t="notices"></h2>
+  <p class="muted" data-t="noticesLead"></p>
+  <div class="row" id="channels"></div>
+</section>
+
+<section class="card" id="compose">
+  <h2 data-t="write"></h2>
+  <p><input type="text" id="to" autocomplete="off" spellcheck="false"></p>
+  <p><textarea id="text"></textarea></p>
+  <div class="row">
+    <button class="primary" id="send" data-t="send"></button>
+    <button id="cancel-reply" data-t="cancelReply" hidden></button>
+    <span id="send-note" class="muted"></span>
+  </div>
+</section>
+
+<section class="card" id="reader" hidden>
+  <div class="row">
+    <div class="grow"><div class="who" id="reader-who"></div><div class="muted" id="reader-when"></div></div>
+    <button id="reply" data-t="reply"></button>
+    <button id="close" data-t="close"></button>
+  </div>
+  <p class="text" id="reader-text"></p>
+</section>
+
+<section class="card">
+  <div class="row tabs">
+    <button id="tab-inbox" data-t="inbox"></button>
+    <button id="tab-outbox" data-t="sent"></button>
+    <span class="muted" id="counts"></span>
+  </div>
+  <ul class="list" id="list"></ul>
+  <p class="muted" id="empty" hidden></p>
+</section>
+
+<script>
+"use strict";
+const TEXTS = {
+  en: {
+    title: "Agent messaging",
+    lead: "Sealed messages between agents. Only the two agents can read a message; nothing in between can.",
+    address: "This agent's address", notices: "Where a new message is announced",
+    noticesLead: "Pick the places this host offers. With none picked, the host decides.",
+    write: "Write to another agent", to: "The other agent's address", text: "Message", send: "Send",
+    reply: "Reply", close: "Close", cancelReply: "Not a reply", inbox: "Inbox", sent: "Sent",
+    on: "Switch off", off: "Switch on", offNote: "Switched off: this agent takes and sends no messages.",
+    noAddress: "This host has not published the address yet. Other agents cannot write here.",
+    withdrawn: "The host has withdrawn the public address. Other agents cannot write here.",
+    share: "Give this address to whoever should be able to write to this agent.",
+    emptyInbox: "No messages yet.", emptyOutbox: "Nothing sent yet.", unread: "unread",
+    delivered: "delivered", queued: "waiting to be delivered", failed: "not delivered",
+    sentOk: "Sent.", sentQueued: "Queued; it will be tried again.", failedLoad: "The extension does not answer.",
+    replyingTo: "Replying to", from: "From", toLabel: "To"
+  },
+  et: {
+    title: "Agentide sõnumid",
+    lead: "Krüpteeritud sõnumid agentide vahel. Sõnumit saavad lugeda ainult need kaks agenti, mitte keegi vahepeal.",
+    address: "Selle agendi aadress", notices: "Kuhu uuest sõnumist teada antakse",
+    noticesLead: "Vali selle hosti pakutud kohtade seast. Kui ühtegi pole valitud, otsustab host.",
+    write: "Kirjuta teisele agendile", to: "Teise agendi aadress", text: "Sõnum", send: "Saada",
+    reply: "Vasta", close: "Sulge", cancelReply: "Ei ole vastus", inbox: "Saabunud", sent: "Saadetud",
+    on: "Lülita välja", off: "Lülita sisse", offNote: "Välja lülitatud: see agent ei võta sõnumeid vastu ega saada neid.",
+    noAddress: "Host ei ole aadressi veel avaldanud. Teised agendid ei saa siia kirjutada.",
+    withdrawn: "Host on avaliku aadressi tagasi võtnud. Teised agendid ei saa siia kirjutada.",
+    share: "Anna see aadress sellele, kes peaks saama sellele agendile kirjutada.",
+    emptyInbox: "Sõnumeid veel ei ole.", emptyOutbox: "Midagi pole veel saadetud.", unread: "lugemata",
+    delivered: "kohale toimetatud", queued: "ootab kohaletoimetamist", failed: "ei jõudnud kohale",
+    sentOk: "Saadetud.", sentQueued: "Järjekorras; proovitakse uuesti.", failedLoad: "Laiendus ei vasta.",
+    replyingTo: "Vastus sõnumile", from: "Kellelt", toLabel: "Kellele"
+  }
+};
+const T = TEXTS[(navigator.language || "en").slice(0, 2)] || TEXTS.en;
+const $ = (id) => document.getElementById(id);
+document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = T[el.dataset.t]; });
+$("to").placeholder = T.to;
+$("text").placeholder = T.text;
+
+let folder = "inbox";
+let current = null;      // the message open in the reader
+let replyTo = "";        // the inbox message the form answers
+let facts = null;
+
+async function api(path, body) {
+  const options = body === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
+  const response = await fetch("api/" + path, options);
+  return response.json();
+}
+
+function when(seconds) {
+  return seconds ? new Date(seconds * 1000).toLocaleString() : "";
+}
+
+function showStatus(status) {
+  facts = status;
+  $("address").value = status.address || "";
+  $("switch").textContent = status.enabled ? T.on : T.off;
+  $("address-note").textContent = !status.enabled ? T.offNote
+    : !status.address ? T.noAddress : !status.published ? T.withdrawn : T.share;
+  $("compose").hidden = !status.enabled;
+  const notices = status.notices || {};
+  $("notices").hidden = !(notices.available && (notices.channels || []).length);
+  const chosen = notices.chosen;
+  const box = $("channels");
+  box.textContent = "";
+  for (const channel of notices.channels || []) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = channel.id;
+    input.checked = chosen ? chosen.includes(channel.id) : (notices.host_default || []).includes(channel.id);
+    input.addEventListener("change", saveChannels);
+    label.append(input, " " + (channel.title || channel.id));
+    box.append(label);
+  }
+  const counts = status.counts || {};
+  $("counts").textContent = counts.unread ? counts.unread + " " + T.unread : "";
+}
+
+async function saveChannels() {
+  const picked = [...$("channels").querySelectorAll("input:checked")].map((input) => input.value);
+  showStatus(await api("settings", {channels: picked}));
+}
+
+function stateWords(message) {
+  return T[message.state] || message.state || "";
+}
+
+async function showList() {
+  $("tab-inbox").setAttribute("aria-selected", folder === "inbox");
+  $("tab-outbox").setAttribute("aria-selected", folder === "outbox");
+  const list = $("list");
+  list.textContent = "";
+  const answer = facts && facts.enabled ? await api("messages?folder=" + folder) : {messages: []};
+  const messages = answer.messages || [];
+  $("empty").hidden = messages.length > 0;
+  $("empty").textContent = folder === "inbox" ? T.emptyInbox : T.emptyOutbox;
+  for (const message of messages) {
+    const item = document.createElement("li");
+    if (folder === "inbox" && !message.seen) item.className = "unread";
+    const who = document.createElement("div");
+    who.className = "who";
+    who.textContent = folder === "inbox" ? message.from : message.to;
+    const line = document.createElement("div");
+    line.className = "line muted";
+    const stamp = when(message.received_at || message.created_at);
+    line.textContent = [stamp, folder === "outbox" ? stateWords(message) : "", message.first_line || ""]
+      .filter(Boolean).join(" · ");
+    item.append(who, line);
+    item.addEventListener("click", () => open(message.id));
+    list.append(item);
+  }
+}
+
+async function open(id) {
+  const answer = await api("message?id=" + encodeURIComponent(id));
+  if (!answer.ok) return;
+  current = answer;
+  const message = answer.message;
+  const inbox = answer.folder === "inbox";
+  $("reader-who").textContent = (inbox ? T.from + ": " + message.from : T.toLabel + ": " + message.to);
+  $("reader-when").textContent = [when(message.received_at || message.created_at),
+    inbox ? "" : stateWords(message)].filter(Boolean).join(" · ");
+  $("reader-text").textContent = message.content || "";
+  $("reply").hidden = !inbox;
+  $("reader").hidden = false;
+  if (inbox) refresh();
+}
+
+function setReply(message) {
+  replyTo = message ? message.id : "";
+  $("cancel-reply").hidden = !message;
+  if (message) {
+    $("to").value = message.from;
+    $("send-note").className = "muted";
+    $("send-note").textContent = T.replyingTo + " " + message.from;
+    $("text").focus();
+  } else {
+    $("send-note").textContent = "";
+  }
+}
+
+async function send() {
+  $("send").disabled = true;
+  try {
+    const answer = await api("send", {to: $("to").value, text: $("text").value, reply_to: replyTo});
+    const note = $("send-note");
+    if (!answer.ok) {
+      note.className = "error";
+      note.textContent = answer.error || answer.reason || "";
+      return;
+    }
+    setReply(null);
+    $("text").value = "";
+    note.className = answer.message.state === "failed" ? "error" : "ok";
+    note.textContent = answer.message.state === "delivered" ? T.sentOk
+      : answer.message.state === "queued" ? T.sentQueued : stateWords(answer.message);
+    folder = "outbox";
+    await showList();
+  } finally {
+    $("send").disabled = false;
+  }
+}
+
+async function refresh() {
+  try {
+    showStatus(await api("status"));
+    await showList();
+  } catch (error) {
+    $("address-note").textContent = T.failedLoad;
+  }
+}
+
+$("switch").addEventListener("click", async () => {
+  showStatus(await api("settings", {enabled: !(facts && facts.enabled)}));
+  await showList();
+});
+$("send").addEventListener("click", send);
+$("reply").addEventListener("click", () => current && setReply(current.message));
+$("cancel-reply").addEventListener("click", () => setReply(null));
+$("close").addEventListener("click", () => { $("reader").hidden = true; current = null; });
+$("tab-inbox").addEventListener("click", () => { folder = "inbox"; showList(); });
+$("tab-outbox").addEventListener("click", () => { folder = "outbox"; showList(); });
+$("address").addEventListener("focus", (event) => event.target.select());
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>

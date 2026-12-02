@@ -17,10 +17,9 @@ message once takes a retry as a repeat. An attempt ends in one of three:
 Sending needs the feature switched on: the recipient verifies the signature
 against the DID document this agent publishes only while it is on.
 
-A message is sent because a user of this agent asked for it: the agent's tool
-(plugins/mintbot/agent_messaging_tools.py, through ``python -m
-agent_messaging_outbox``) or the panel's form. Nothing here sends on an
-arrival.
+A message is sent because a user of this agent asked for it: the agent
+(through the command line, as its skill tells it) or the form of the owner's
+view (panel.py). Nothing here sends on an arrival.
 """
 from __future__ import annotations
 
@@ -50,8 +49,8 @@ FIRST_DELAY_S = 60
 # Why a message was not sent, or not delivered: the slug a surface words in
 # its reader's language, and the English a tool result carries.
 REASONS = {
-    "off": "agent-to-agent secure messaging is switched off on this agent; a user switches it on in "
-           "Settings -> Agent-to-agent secure messaging",
+    "off": "agent messaging is switched off on this agent; a user switches it on in the extension's "
+           "own settings view",
     "bad_address": "the recipient must be an agent's host name (agent1118.example.com) or its did:web DID",
     "self": "that is this agent's own address",
     "bad_text": "the text must be between 1 character and 64 KiB",
@@ -187,22 +186,22 @@ async def run_forever(interval_s: float = INTERVAL_S, first_delay_s: float = FIR
 # The command line the agent's tools use (one JSON object on standard output)
 # ---------------------------------------------------------------------------
 
-def _refused(reason: str) -> dict[str, Any]:
+def refused(reason: str) -> dict[str, Any]:
     return {"ok": False, "reason": reason, "error": REASONS[reason]}
 
 
-def _listing(folder: str, limit: int, before: str) -> dict[str, Any]:
+def listing(folder: str, limit: int, before: str) -> dict[str, Any]:
     if not store.enabled():
-        return _refused("off")
+        return refused("off")
     if folder == "outbox":
         return {"ok": True, "folder": folder, "messages": store.list_outbox(limit=limit, before=before or None)}
     return {"ok": True, "folder": "inbox", "counts": store.counts(),
             "messages": store.list_inbox(limit=limit, before=before or None)}
 
 
-def _reading(message_id: str, mark_read: bool) -> dict[str, Any]:
+def reading(message_id: str, mark_read: bool = True) -> dict[str, Any]:
     if not store.enabled():
-        return _refused("off")
+        return refused("off")
     if message_id.startswith("s"):
         sent = store.read_sent(message_id)
         return {"ok": True, "folder": "outbox", "message": sent} if sent else {"ok": False, "error": "no such message"}
@@ -228,9 +227,9 @@ def main(argv: list[str] | None = None, stdin=None) -> int:
     reading.add_argument("--keep-unread", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "list":
-        result = _listing(args.folder, args.limit, args.before)
+        result = listing(args.folder, args.limit, args.before)
     elif args.command == "read":
-        result = _reading(args.message_id, not args.keep_unread)
+        result = reading(args.message_id, not args.keep_unread)
     else:
         try:
             request = json.loads((stdin or sys.stdin).read())
@@ -243,7 +242,7 @@ def main(argv: list[str] | None = None, stdin=None) -> int:
                 sent = send(to=request.get("to"), text=request.get("text"), reply_to=request.get("reply_to"))
                 result = {"ok": True, "message": sent}
             except NotSent as refusal:
-                result = _refused(refusal.reason)
+                result = refused(refusal.reason)
     json.dump(result, sys.stdout, ensure_ascii=False)
     sys.stdout.write("\n")
     return 0

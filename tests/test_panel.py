@@ -1,0 +1,124 @@
+"""The owner's view: nothing without the service's token, and the same
+messages the command line shows."""
+import json
+import sys
+import threading
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "lib"))
+
+import agent_messaging_outbox as outbox  # noqa: E402
+import agent_messaging_store as store  # noqa: E402
+import identity  # noqa: E402
+import service  # noqa: E402
+from version import __version__  # noqa: E402
+
+TOKEN = "t" * 40
+CHANNELS = [{"id": "signal", "title": "Signal"}, {"id": "whatsapp", "title": "WhatsApp"}]
+
+
+@pytest.fixture
+def view(tmp_path, monkeypatch):
+    monkeypatch.setenv("AXP_STATE_DIR", str(tmp_path))
+    monkeypatch.setenv("MINTBOT_AGENT_MESSAGING_DIR", str(tmp_path / "data"))
+    monkeypatch.delenv("AXP_HOST_API", raising=False)
+    (tmp_path / "token").write_text(TOKEN + "\n")
+    facts = {"address": "alice.example:ext:agent-messaging:didcomm", "published": True, "channels": CHANNELS,
+             "default_channels": ["signal", "whatsapp"], "notifications": True}
+    # The service asks its host before it answers the view; this host says the same each time.
+    monkeypatch.setattr(service, "refresh_host", lambda: identity.remember_host(facts) or facts)
+    identity.remember_host(facts)
+    store.update_settings(enabled=True)
+    store.ensure_key(0)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), service.Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+
+    def call(path, body=None, token=TOKEN, raw=False):
+        headers = {"Authorization": "Bearer " + token} if token else {}
+        data = None
+        if body is not None:
+            data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+        request = urllib.request.Request(base + path, data=data, headers=headers)
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with opener.open(request, timeout=10) as response:
+                payload = response.read()
+                return response.status, payload if raw else json.loads(payload)
+        except urllib.error.HTTPError as error:
+            return error.code, json.loads(error.read() or b"{}")
+
+    yield call
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.mark.parametrize("path", ["/panel/", "/panel/api/status", "/panel/api/messages"])
+@pytest.mark.parametrize("token", [None, "wrong"])
+def test_the_view_answers_nobody_without_the_token(view, path, token):
+    assert view(path, token=token)[0] == 401
+
+
+def test_without_a_token_file_nothing_is_served(view, tmp_path):
+    (tmp_path / "token").unlink()
+    assert view("/panel/api/status")[0] == 503
+
+
+def test_the_public_routes_need_no_token(view):
+    status, document = view("/did.json", token=None)
+    assert status == 200 and document["id"].startswith("did:web:alice.example")
+
+
+def test_the_page_is_served_and_names_no_host(view):
+    status, page = view("/panel/", raw=True)
+    assert status == 200 and b"<!doctype html>" in page
+    for word in (b"mintbot", b"Telegram", b"telegram"):
+        assert word not in page, "the view offers the host's own channels, by the titles the host gives"
+
+
+def test_status_carries_the_version_address_and_the_hosts_channels(view):
+    status, facts = view("/panel/api/status")
+    assert status == 200 and facts["version"] == __version__ and facts["enabled"] is True
+    assert facts["address"] == "alice.example:ext:agent-messaging:didcomm"
+    assert facts["notices"]["channels"] == CHANNELS and facts["notices"]["chosen"] is None
+
+
+def test_the_user_picks_among_the_hosts_channels(view):
+    assert view("/panel/api/settings", {"channels": ["signal"]})[1]["notices"]["chosen"] == ["signal"]
+    status, refusal = view("/panel/api/settings", {"channels": ["telegram"]})
+    assert status == 400 and refusal["ok"] is False, "a channel this host does not offer"
+    assert view("/panel/api/settings", {"channels": []})[1]["notices"]["chosen"] == []
+    assert view("/panel/api/settings", {"channels": None})[1]["notices"]["chosen"] is None
+
+
+def test_the_switch(view):
+    assert view("/panel/api/settings", {"enabled": False})[1]["enabled"] is False
+    assert view("/did.json", token=None)[0] == 404, "switched off, the address answers nobody"
+    assert view("/panel/api/send", {"to": "bob.example", "text": "hello"})[1]["reason"] == "off"
+    assert view("/panel/api/settings", {"enabled": True})[1]["enabled"] is True
+    assert view("/panel/api/settings", {"enabled": "yes"})[0] == 400
+
+
+def test_sending_lists_the_message_and_reads_it_back(view, monkeypatch):
+    sent = {"id": "s1", "to": "bob.example", "state": "delivered"}
+    seen = {}
+    monkeypatch.setattr(outbox, "send", lambda **kw: seen.update(kw) or sent)
+    status, answer = view("/panel/api/send", {"to": "bob.example", "text": "Thursday at ten?"})
+    assert status == 200 and answer == {"ok": True, "message": sent}
+    assert seen == {"to": "bob.example", "text": "Thursday at ten?", "reply_to": ""}
+    assert view("/panel/api/messages?folder=inbox")[1]["messages"] == []
+    assert view("/panel/api/messages?folder=outbox")[1]["messages"] == []
+    assert view("/panel/api/messages?folder=elsewhere")[0] == 400
+    assert view("/panel/api/message?id=a-missing")[1]["ok"] is False
+
+
+def test_unknown_routes_and_bad_bodies(view):
+    assert view("/panel/api/nothing")[0] == 404
+    assert view("/panel/other.html")[0] == 404
+    assert view("/panel/api/send", ["not", "an", "object"])[0] == 400

@@ -1,0 +1,124 @@
+"""The owner's view: the page a host mounts in its own settings.
+
+A host that supports panel views (AXP SPEC 4.2.1) shows ``/panel/`` to a
+signed-in user in an isolated frame and relays the page's requests here,
+adding the bearer token of the service (``provides.services[].auth``).
+That token is the whole gate: the page and its API answer nobody without
+it, so no other account on the machine reads the inbox over loopback.
+
+The API is small and plain JSON, below ``/panel/api/``:
+
+    GET  status                      the address, the switch, the channels
+    POST settings  {enabled, channels}
+    GET  messages?folder=inbox|outbox&limit=&before=
+    GET  message?id=                 one message; an inbox message is then read
+    POST send      {to, text, reply_to}
+
+Nothing here acts on a message: it is shown to a person, who may answer.
+"""
+from __future__ import annotations
+
+import hmac
+import json
+import os
+from pathlib import Path
+from typing import Callable
+from urllib.parse import parse_qs
+
+import agent_messaging_outbox as outbox
+import agent_messaging_store as store
+
+PREFIX = "/panel"
+TOKEN_FILE = "token"            # provides.services[].auth.token_file is state:token
+MAX_BODY_BYTES = 512 * 1024
+LIST_DEFAULT, LIST_MAX = 50, 200
+
+Json = tuple[int, dict]
+
+
+def _token() -> str | None:
+    try:
+        token = (Path(os.environ["AXP_STATE_DIR"]) / TOKEN_FILE).read_text(encoding="utf-8").strip()
+    except (OSError, KeyError, UnicodeDecodeError):
+        return None
+    return token or None
+
+
+def authorized(header: str | None) -> bool | None:
+    """Whether *header* carries the service's token; None while the
+    extension has no token to compare with (nothing is served then)."""
+    token = _token()
+    if token is None:
+        return None
+    scheme, _, presented = (header or "").partition(" ")
+    return scheme.lower() == "bearer" and hmac.compare_digest(presented.strip().encode(), token.encode())
+
+
+def page() -> bytes | None:
+    """The view's one document, installed beside the library."""
+    try:
+        return (Path(__file__).resolve().parent.parent / "panel" / "index.html").read_bytes()
+    except OSError:
+        return None
+
+
+def _limit(query: dict) -> int:
+    value = (query.get("limit") or [""])[0]
+    return min(int(value), LIST_MAX) if value.isdigit() and int(value) > 0 else LIST_DEFAULT
+
+
+def _settings(body: dict, status: Callable[[], dict], choose: Callable[[str], dict]) -> Json:
+    if "enabled" in body:
+        if not isinstance(body["enabled"], bool):
+            return 400, {"ok": False, "error": "enabled must be true or false"}
+        store.update_settings(enabled=body["enabled"])
+        if body["enabled"]:
+            store.ensure_key(0)
+    if "channels" in body:
+        channels = body["channels"]
+        if channels is None:
+            value = "default"
+        elif isinstance(channels, list) and all(isinstance(c, str) and c and "," not in c for c in channels):
+            value = ",".join(channels) or "none"
+        else:
+            return 400, {"ok": False, "error": "channels must be null or a list of channel ids"}
+        result = choose(value)
+        if not result.get("ok"):
+            return 400, result
+    return 200, status()
+
+
+def _send(body: dict) -> Json:
+    try:
+        sent = outbox.send(to=body.get("to"), text=body.get("text"), reply_to=body.get("reply_to") or "")
+    except outbox.NotSent as refusal:
+        return 200, outbox.refused(refusal.reason)
+    return 200, {"ok": True, "message": sent}
+
+
+def respond(method: str, route: str, query_string: str, raw: bytes, *,
+            status: Callable[[], dict], choose: Callable[[str], dict]) -> Json:
+    """Answer one API request. *route* is the path below ``/panel/api/``;
+    *status* and *choose* are the service's own (its facts about the host
+    and the user's channel choice)."""
+    query = parse_qs(query_string)
+    if method == "GET":
+        if route == "status":
+            return 200, status()
+        if route == "messages":
+            folder = (query.get("folder") or ["inbox"])[0]
+            if folder not in ("inbox", "outbox"):
+                return 400, {"ok": False, "error": "folder must be inbox or outbox"}
+            return 200, outbox.listing(folder, _limit(query), (query.get("before") or [""])[0])
+        if route == "message":
+            return 200, outbox.reading((query.get("id") or [""])[0], mark_read=True)
+        return 404, {"ok": False, "error": "not_found"}
+    if method != "POST" or route not in ("settings", "send"):
+        return 404, {"ok": False, "error": "not_found"}
+    try:
+        body = json.loads(raw or b"{}")
+    except (ValueError, UnicodeDecodeError):
+        body = None
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "error": "the request must be a JSON object"}
+    return _settings(body, status, choose) if route == "settings" else _send(body)

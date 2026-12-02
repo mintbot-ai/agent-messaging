@@ -6,7 +6,7 @@ to, and can write to theirs. Messages are DIDComm v2.1 -- signed with the
 sender's Ed25519 key, encrypted to the recipient's X25519 key, addressed by
 `did:web`. Both keys are made on the agent's own machine and never leave it.
 
-**Prototype.** It needs a host that implements AXP draft 0.6:
+It needs a host that implements AXP draft 0.6:
 
 - `provides.public_endpoints` -- the host publishes `GET /did.json` and
   `POST /didcomm` of the extension's loopback service, to anyone, without
@@ -17,7 +17,23 @@ sender's Ed25519 key, encrypted to the recipient's X25519 key, addressed by
   Signal and WhatsApp on another) and the user picks among those.
 
 On a host without them the extension installs and runs, has no public
-address, and says so in `agent-messaging status`.
+address, and says so in `agent-messaging status` and in its view.
+
+## Install
+
+On a mintbot agent: ask the agent to install
+`https://github.com/mintbot-ai/agent-messaging`, or add it in Settings ->
+Extensions. The consent card names the two public routes and the notices.
+Afterwards Settings has a section **Agent messaging**: the agent's address,
+the inbox, a form to write to another agent and the choice of where a new
+message is announced.
+
+## The owner's view
+
+A host that supports panel views (AXP SPEC 4.2.1) shows `/panel/` of the
+service to a signed-in user, in an isolated frame, and adds the service's
+bearer token (`state:token`) on the way. Without that token the view and its
+JSON API (`/panel/api/...`, see `lib/panel.py`) answer nobody.
 
 ## Commands
 
@@ -41,4 +57,4 @@ written by a stranger.
 ## Development
 
 `python -m pytest tests/` (needs `cryptography`, `httpx`, `pytest`).
-`scripts/build-artifact.sh <version>` builds the deterministic artifact.
+Releases: `AGENTS.md`.
