@@ -2,6 +2,7 @@
 every file the hooks install, and the key directories agree."""
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +28,12 @@ def test_the_manifest_declares_what_the_code_serves():
     view, = provides["panel_views"]
     assert (view["service"], view["path"]) == ("inbox", "/panel/")
     assert provides["settings_section"]["views"] == [view["name"]]
-    assert [kind["name"] for kind in provides["notifications"]] == ["message-received"]
+    assert [kind["name"] for kind in provides["notifications"]] == [
+        "message-received", "message-sent", "message-not-delivered"]
+    sys.path.insert(0, str(ROOT / "lib"))
+    import service
+    assert [kind["name"] for kind in provides["notifications"]] == [
+        service.NOTICE_KIND, service.NOTICE_SENT, service.NOTICE_NOT_DELIVERED]
 
 
 def test_the_declarations_validate():
@@ -38,7 +44,7 @@ def test_the_declarations_validate():
     assert len(axp.validate_panel_views(provides)) == 1
     assert axp.validate_settings_section(provides)["views"] == ["messages"]
     assert len(axp.validate_public_endpoints(provides)) == 1
-    assert len(axp.validate_notifications(provides)) == 1
+    assert len(axp.validate_notifications(provides)) == 3
 
 
 def test_the_key_directories_list_both_keys_and_only_dev_lists_the_dev_key():

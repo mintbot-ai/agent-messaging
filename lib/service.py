@@ -19,6 +19,7 @@ import argparse
 import json
 import logging
 import os
+import re
 import sys
 import threading
 import time
@@ -38,7 +39,14 @@ from version import __version__
 logger = logging.getLogger("agent-messaging")
 HOST, PORT = "127.0.0.1", 8671
 ENDPOINT = "didcomm"            # provides.public_endpoints[].name in the manifest
-NOTICE_KIND = "message-received"  # provides.notifications[].name
+# provides.notifications[].name: a message arrived; one this agent sent was
+# delivered; one it sent could not be.
+NOTICE_KIND = "message-received"
+NOTICE_SENT = "message-sent"
+NOTICE_NOT_DELIVERED = "message-not-delivered"
+# What a notice may carry (AXP notifications: TITLE_MAX, BODY_MAX).
+NOTICE_TITLE_MAX, NOTICE_BODY_MAX = 120, 1000
+_CONTROL = re.compile("[\x00-\x09\x0b-\x1f\x7f]")
 REFRESH_S = 60
 # Sealed messages per client address; the host has a limit of its own.
 SOURCE_MAX = 30
@@ -81,16 +89,24 @@ def fresh_status() -> dict:
     return status()
 
 
-def tell_users(stored: dict) -> None:
-    """Hand the host one notice of an accepted message. The channels are the
-    ones the user chose among those the host offers NOW; none chosen means
-    the host's default."""
-    notice = {"kind": NOTICE_KIND,
-              "title": ("A message from " + " ".join(str(stored["from"]).split()))[:120],
-              "dedupe_key": str(stored["id"])[:120]}
-    first_line = str(stored.get("first_line") or "").strip()[:1000]
-    if first_line:
-        notice["body"] = first_line
+def _notice_text(text: object, limit: int) -> str:
+    """Plain text a host takes: line breaks kept, every other control
+    character a space, cut to *limit* with an ellipsis."""
+    value = _CONTROL.sub(" ", str(text or "").replace("\r\n", "\n").replace("\r", "\n")).strip()
+    return value if len(value) <= limit else value[:limit - 1].rstrip() + "\u2026"
+
+
+def _announce(kind: str, title: str, body: str, dedupe_key: str) -> None:
+    """Hand the host one notice. The channels are the ones the user chose
+    among those the host offers NOW; none chosen means the host's default.
+    The title is the other agent's address behind an arrow -- in for a
+    message that came, out for one that went -- so it reads the same in any
+    language; the host words the kind in its reader's."""
+    notice = {"kind": kind, "title": _notice_text(" ".join(title.split()), NOTICE_TITLE_MAX),
+              "dedupe_key": dedupe_key[:120]}
+    text = _notice_text(body, NOTICE_BODY_MAX)
+    if text:
+        notice["body"] = text
     chosen = identity.channel_choice()
     if chosen is not None:
         offered = {c.get("id") for c in identity.host_facts().get("channels") or [] if isinstance(c, dict)}
@@ -99,6 +115,24 @@ def tell_users(stored: dict) -> None:
         host_api.notify(notice)
     except host_api.NoHostApi as exc:
         logger.info("notice not sent: %s", exc)
+
+
+def tell_users(stored: dict) -> None:
+    """A message was accepted: who it is from, and its text."""
+    kept = store.read(str(stored["id"])) or {}
+    _announce(NOTICE_KIND, "\u2190 " + str(stored["from"]),
+              kept.get("content") or stored.get("first_line") or "", str(stored["id"]))
+
+
+def announce_settled() -> int:
+    """Tell the users how the messages this agent sent came out -- delivered,
+    or given up on -- once each, whoever sent them: the view's form, or the
+    agent's command line, which has no host API of its own. How many."""
+    settled = store.claim_settled()
+    for sent in settled:
+        kind = NOTICE_SENT if sent["state"] == store.DELIVERED else NOTICE_NOT_DELIVERED
+        _announce(kind, "\u2192 " + str(sent["to"]), sent.get("content") or "", "sent-" + str(sent["id"]))
+    return len(settled)
 
 
 # ---- the two public routes -----------------------------------------------------
@@ -186,6 +220,9 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:  # noqa: BLE001 -- the view gets an answer, the log the reason
             logger.warning("panel request failed", exc_info=True)
             code, body = 500, {"ok": False, "error": "internal"}
+        if route == "/api/send" and body.get("ok"):
+            # A message the form sent is told about now, not at the next pass.
+            threading.Thread(target=_announce_quietly, daemon=True).start()
         return self._answer(code, body)
 
     def _is_panel(self) -> bool:
@@ -232,6 +269,13 @@ class Handler(BaseHTTPRequestHandler):
         return self._answer(202, {"accepted": True})
 
 
+def _announce_quietly() -> None:
+    try:
+        announce_settled()
+    except Exception:  # noqa: BLE001 -- the next pass tries again
+        logger.warning("announcing sent messages failed", exc_info=True)
+
+
 def _background() -> None:
     while True:
         try:
@@ -239,6 +283,7 @@ def _background() -> None:
             outbox.run_once()
         except Exception:  # noqa: BLE001 -- a missed pass, not a dead loop
             logger.warning("background pass failed", exc_info=True)
+        _announce_quietly()
         time.sleep(REFRESH_S)
 
 
@@ -261,6 +306,8 @@ def status() -> dict:
             "did": (agent_messaging.DID_PREFIX + facts["address"]) if facts.get("address") else None,
             "public_url": facts.get("url"), "published": bool(facts.get("published")),
             "host": facts.get("host"), "host_api": "error" not in facts, "host_error": facts.get("error"),
+            # The kinds of notice this build hands the host, for a check from outside.
+            "announces": [NOTICE_KIND, NOTICE_SENT, NOTICE_NOT_DELIVERED],
             "notices": {"available": bool(facts.get("notifications")),
                         "channels": facts.get("channels") or [],
                         "host_default": facts.get("default_channels") or [],

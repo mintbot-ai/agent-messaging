@@ -1,6 +1,8 @@
 """Two agents exchange a sealed message; the receiver's users are told."""
 import json
+import sqlite3
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -76,8 +78,8 @@ def test_a_message_is_sealed_delivered_verified_and_announced(agents, monkeypatc
     notices = []
     monkeypatch.setattr(host_api, "notify", lambda notice: notices.append(notice) or {})
     service.tell_users(stored)
-    assert notices == [{"kind": "message-received", "title": "A message from " + sender,
-                        "body": "Thursday at ten?", "dedupe_key": stored["id"]}]
+    assert notices == [{"kind": "message-received", "title": "\u2190 " + sender,
+                        "body": "Thursday at ten?\nBring the keys.", "dedupe_key": stored["id"]}]
 
 
 def test_notices_go_to_the_channels_the_user_chose_among_the_hosts_own(agents, monkeypatch):
@@ -90,6 +92,54 @@ def test_notices_go_to_the_channels_the_user_chose_among_the_hosts_own(agents, m
     service.tell_users({"id": "m1", "from": ALICE, "first_line": ""})
     assert notices[0]["channels"] == ["whatsapp"] and "body" not in notices[0]
     assert service.set_channels("default")["notices"]["chosen"] is None
+
+
+def test_how_a_sent_message_came_out_is_announced_once(agents, monkeypatch):
+    become, resolve = agents
+    become(ALICE)
+    notices = []
+    monkeypatch.setattr(host_api, "notify", lambda notice: notices.append(notice) or {})
+    delivered = outbox.send(to=BOB, text="Thursday at ten?", resolve=resolve, deliver=lambda *_: 202)
+    refused = outbox.send(to=BOB, text="Are you there?", resolve=resolve, deliver=lambda *_: 404)
+    waiting = outbox.send(to=BOB, text="Still there?", resolve=resolve, deliver=lambda *_: 503)
+    assert waiting["state"] == store.QUEUED
+    assert service.announce_settled() == 2
+    assert {notice["dedupe_key"]: notice for notice in notices} == {
+        "sent-" + delivered["id"]: {"kind": "message-sent", "title": "\u2192 " + BOB, "body": "Thursday at ten?",
+                                   "dedupe_key": "sent-" + delivered["id"]},
+        "sent-" + refused["id"]: {"kind": "message-not-delivered", "title": "\u2192 " + BOB, "body": "Are you there?",
+                                 "dedupe_key": "sent-" + refused["id"]}}
+    assert service.announce_settled() == 0          # each is told once
+    outbox.run_once(now=time.time() + 120, deliver=lambda *_: 202)
+    assert service.announce_settled() == 1
+    assert notices[-1]["kind"] == "message-sent" and notices[-1]["dedupe_key"] == "sent-" + waiting["id"]
+
+
+def test_an_index_from_the_first_release_announces_nothing_old(tmp_path, monkeypatch):
+    monkeypatch.setenv("MINTBOT_AGENT_MESSAGING_DIR", str(tmp_path))
+    conn = sqlite3.connect(tmp_path / "index.sqlite")
+    conn.executescript(
+        "CREATE TABLE outbox (id TEXT PRIMARY KEY, recipient TEXT NOT NULL, endpoint TEXT NOT NULL, "
+        "message_id TEXT NOT NULL, thread_id TEXT NOT NULL DEFAULT '', content TEXT NOT NULL, envelope BLOB, "
+        "state TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', attempts INTEGER NOT NULL DEFAULT 0, "
+        "next_attempt_at INTEGER NOT NULL, created_at INTEGER NOT NULL, expires INTEGER NOT NULL, delivered_at INTEGER);"
+        "INSERT INTO outbox (id, recipient, endpoint, message_id, content, state, next_attempt_at, created_at, expires) "
+        "VALUES ('s1', 'bob.example', 'https://bob.example/didcomm', 'm1', 'old', 'delivered', 0, 0, 0);")
+    conn.close()
+    assert store.claim_settled() == []
+    assert [message["id"] for message in store.list_outbox()] == ["s1"]
+
+
+def test_a_notice_is_plain_text_a_host_takes(agents, monkeypatch):
+    become, _ = agents
+    become(BOB)
+    notices = []
+    monkeypatch.setattr(host_api, "notify", lambda notice: notices.append(notice) or {})
+    service.tell_users({"id": "m1", "from": ALICE, "first_line": "tab\there\r\nnext\x07 line " + "x" * 2000})
+    notice, = notices
+    assert notice["body"].startswith("tab here\nnext  line ")
+    assert len(notice["body"]) == service.NOTICE_BODY_MAX and notice["body"].endswith("\u2026")
+    assert not any(ord(char) < 32 and char != "\n" for char in notice["body"])
 
 
 def test_a_forged_sender_is_refused(agents):

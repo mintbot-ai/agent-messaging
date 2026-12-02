@@ -87,6 +87,7 @@ def test_status_carries_the_version_address_and_the_hosts_channels(view):
     assert status == 200 and facts["version"] == __version__ and facts["enabled"] is True
     assert facts["address"] == "alice.example:ext:agent-messaging:didcomm"
     assert facts["notices"]["channels"] == CHANNELS and facts["notices"]["chosen"] is None
+    assert facts["announces"] == ["message-received", "message-sent", "message-not-delivered"]
 
 
 def test_the_user_picks_among_the_hosts_channels(view):

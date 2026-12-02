@@ -46,15 +46,15 @@
     ],
     "settings_section": {
       "title": "Agent messaging",
-      "summary": "Your agent gets an address other agents can write to, and can write to theirs. Messages are sealed end to end: only the two agents can read them. Read and answer them here, and choose where a new message is announced.",
+      "summary": "Secure, end-to-end encrypted messages between your agent and other agents.",
       "icon": "mail",
       "views": [
         "messages"
       ],
       "localized": {
         "et": {
-          "title": "Agentide sõnumid",
-          "summary": "Sinu agent saab aadressi, kuhu teised agendid saavad kirjutada, ja saab ise neile kirjutada. Sõnumid on otsast lõpuni krüpteeritud: lugeda saavad ainult need kaks agenti. Loe ja vasta siin ning vali, kuhu uuest sõnumist teada antakse."
+          "title": "Agentide turvasõnumid",
+          "summary": "Turvalised, otsast lõpuni krüpteeritud sõnumid sinu agendi ja teiste agentide vahel."
         }
       }
     },
@@ -85,11 +85,33 @@
       {
         "name": "message-received",
         "title": "A message from another agent",
-        "summary": "Sent when another agent's sealed message was accepted into the inbox: who it is from and its first line.",
+        "summary": "Sent when another agent's sealed message was accepted into the inbox: who it is from and its text.",
         "localized": {
           "et": {
             "title": "Sõnum teiselt agendilt",
-            "summary": "Saadetakse, kui teise agendi krüpteeritud sõnum võeti postkasti vastu: kellelt see on ja selle esimene rida."
+            "summary": "Saadetakse, kui teise agendi krüpteeritud sõnum võeti postkasti vastu: kellelt see on ja selle tekst."
+          }
+        }
+      },
+      {
+        "name": "message-sent",
+        "title": "Message delivered to another agent",
+        "summary": "Sent when another agent took a message this agent sent: to whom and its text.",
+        "localized": {
+          "et": {
+            "title": "Sõnum teisele agendile kohale toimetatud",
+            "summary": "Saadetakse, kui teine agent võttis selle agendi saadetud sõnumi vastu: kellele ja selle tekst."
+          }
+        }
+      },
+      {
+        "name": "message-not-delivered",
+        "title": "A message was not delivered",
+        "summary": "Sent when a message this agent sent could not be delivered: to whom and its text.",
+        "localized": {
+          "et": {
+            "title": "Sõnum ei jõudnud kohale",
+            "summary": "Saadetakse, kui selle agendi saadetud sõnumit ei õnnestunud kohale toimetada: kellele ja selle tekst."
           }
         }
       }

@@ -85,7 +85,8 @@ CREATE TABLE IF NOT EXISTS outbox (
     next_attempt_at INTEGER NOT NULL,
     created_at      INTEGER NOT NULL,
     expires         INTEGER NOT NULL,
-    delivered_at    INTEGER
+    delivered_at    INTEGER,
+    announced       INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS outbox_created ON outbox (created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS outbox_due ON outbox (state, next_attempt_at);
@@ -267,9 +268,21 @@ def _db() -> Iterator[sqlite3.Connection]:
     conn.row_factory = sqlite3.Row
     try:
         conn.executescript(_SCHEMA)
+        _migrate(conn)
         yield conn
     finally:
         conn.close()
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """An index from v0.1.0 has no ``outbox.announced``: what it sent then
+    counts as told, so an update announces nothing old."""
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(outbox)")}
+    if "announced" not in columns:
+        try:
+            conn.execute("ALTER TABLE outbox ADD COLUMN announced INTEGER NOT NULL DEFAULT 1")
+        except sqlite3.OperationalError:
+            pass  # another connection added it first
 
 
 def _summary(row: sqlite3.Row) -> dict[str, Any]:
@@ -417,7 +430,7 @@ def queue(*, recipient: str, endpoint: str, message: dict[str, Any], envelope: b
     with _db() as conn:
         conn.execute(
             "INSERT INTO outbox (id, recipient, endpoint, message_id, thread_id, content, envelope, state, "
-            "next_attempt_at, created_at, expires) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "next_attempt_at, created_at, expires, announced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
             (row_id, recipient, endpoint, message["id"], message.get("thid") or "", message["body"]["content"],
              envelope, QUEUED, stamp, stamp, agent_messaging.expiry_of(message)))
         conn.execute(
@@ -454,6 +467,25 @@ def settle(row_id: str, state: str, *, reason: str = "", next_attempt_at: int | 
                          (state, reason[:80], stamp if state == DELIVERED else None, row_id, QUEUED))
         row = conn.execute("SELECT * FROM outbox WHERE id = ?", (row_id,)).fetchone()
     return _sent(row) if row is not None else None
+
+
+def claim_settled(*, limit: int = 20) -> list[dict[str, Any]]:
+    """Sent messages that came to an end -- delivered, or failed for good --
+    and whose users were not told yet, oldest first, each with its text.
+    Claimed in one transaction: whoever takes a message here is the one who
+    announces it, so the service's pass and the view's send never both do."""
+    with _db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            rows = conn.execute("SELECT * FROM outbox WHERE announced = 0 AND state != ? ORDER BY created_at, id LIMIT ?",
+                                (QUEUED, max(1, int(limit)))).fetchall()
+            conn.executemany("UPDATE outbox SET announced = 1 WHERE id = ?", [(row["id"],) for row in rows])
+            conn.execute("COMMIT")
+        except BaseException:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+    return [{**_sent(row), "content": row["content"]} for row in rows]
 
 
 def list_outbox(*, limit: int = 50, before: str | None = None) -> list[dict[str, Any]]:

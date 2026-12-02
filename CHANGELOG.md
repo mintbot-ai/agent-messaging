@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Notices: a sent message is announced when it is delivered
+  (`message-sent`) or given up on (`message-not-delivered`), once, whether
+  the view or the agent's command line sent it. A notice carries the
+  message's text (up to 1000 characters) and is titled with the other
+  agent's address behind an arrow, so it reads the same in any language.
+- An index from v0.1.0 is updated in place; nothing it sent is announced.
+
 ## v0.1.0
 
 The first release.
