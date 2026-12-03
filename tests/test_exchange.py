@@ -142,6 +142,31 @@ def test_how_a_sent_message_came_out_is_announced_once(agents, monkeypatch):
     assert notices[-1]["kind"] == "message-sent" and notices[-1]["dedupe_key"] == "sent-" + waiting["id"]
 
 
+def test_the_command_line_lists_and_reads_both_folders(agents, capsys):
+    """What the agent's skill runs: every command answers one JSON object."""
+    become, resolve = agents
+    posted = []
+
+    def run(*argv):
+        assert service.main(list(argv)) == 0
+        return json.loads(capsys.readouterr().out)
+
+    become(ALICE)
+    sent = outbox.send(to=BOB, text="Thursday at ten?", resolve=resolve,
+                       deliver=lambda endpoint, envelope: posted.append(envelope) or 202)
+    listed = run("list", "--folder", "outbox")
+    assert listed["folder"] == "outbox" and [message["id"] for message in listed["messages"]] == [sent["id"]]
+    assert run("read", sent["id"])["message"]["id"] == sent["id"]
+
+    become(BOB)
+    stored = service.receive(posted[0], resolve=resolve)
+    listed = run("list")
+    assert listed["folder"] == "inbox" and [message["id"] for message in listed["messages"]] == [stored["id"]]
+    assert not run("read", stored["id"], "--keep-unread")["message"]["seen"]
+    assert run("read", stored["id"])["message"]["seen"]
+    assert run("read", "no-such-id") == {"ok": False, "error": "no such message"}
+
+
 def test_an_index_from_the_first_release_announces_nothing_old(tmp_path, monkeypatch):
     monkeypatch.setenv("MINTBOT_AGENT_MESSAGING_DIR", str(tmp_path))
     conn = sqlite3.connect(tmp_path / "index.sqlite")
