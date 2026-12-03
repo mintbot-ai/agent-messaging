@@ -47,6 +47,12 @@
   .switch[aria-checked=true] .track::after { left: 16px; }
   .actions { margin-top: 14px; }
   #channels { gap: 18px; margin-top: 8px; }
+  /* A trusted agent: its address, then what its messages run in. */
+  #trusted-list { margin: 10px 0 0; }
+  #trusted-list .row { padding: 8px 0; border-top: 1px solid var(--line); }
+  #trusted .add { margin-top: 10px; }
+  select { max-width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px;
+    background: Canvas; color: inherit; font: inherit; font-size: 13px; }
   #channels label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
   dialog { width: min(560px, calc(100vw - 24px)); padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px;
     background: Canvas; color: CanvasText; box-shadow: 0 12px 40px #0004; }
@@ -85,6 +91,17 @@
 <section id="notices" hidden>
   <h2 data-t="notices"></h2>
   <div class="row" id="channels"></div>
+</section>
+
+<section id="trusted" hidden>
+  <h2 data-t="trusted"></h2>
+  <p class="muted" data-t="trustedNote"></p>
+  <div id="trusted-list"></div>
+  <div class="row add">
+    <input class="mono grow" type="text" id="trusted-address" autocomplete="off" spellcheck="false">
+    <button id="trusted-add" data-t="add"></button>
+  </div>
+  <p class="note muted" id="trusted-note"></p>
 </section>
 
 <dialog id="composer">

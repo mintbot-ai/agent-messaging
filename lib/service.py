@@ -7,8 +7,11 @@ Everything below ``/panel/`` is the owner's view (panel.py): the host shows
 it to a signed-in user and it answers only with the service's bearer token.
 Every request there is a stranger's: a message is opened with this agent's
 key, its signature checked against the key the SENDER's own address
-publishes, and only then stored. Storing is all that happens; the users
-are told through the host (SPEC 4.2.4), on the channels they chose.
+publishes, and only then stored. The users are told through the host
+(SPEC 4.2.4), on the channels they chose -- and that is all, unless the
+sender is an agent a user listed as trusted in the view: its message is
+handed to the agent as a turn and the agent's answer sent back (trusted.py,
+SPEC 4.2.5).
 
 The other commands work on the same state directory from outside the
 service: the agent's tools and the owner use them.
@@ -34,6 +37,7 @@ import agent_messaging_store as store
 import host_api
 import identity
 import panel
+import trusted
 from version import __version__
 
 logger = logging.getLogger("agent-messaging")
@@ -56,6 +60,9 @@ FEATURES = ("short-address", "replies")
 NOTICE_TITLE_MAX, NOTICE_BODY_MAX = 120, 1000
 _CONTROL = re.compile("[\x00-\x09\x0b-\x1f\x7f]")
 REFRESH_S = 60
+# How often a running turn of the agent is asked about.
+HANDOFF_POLL_S = 3
+_handoff_wake = threading.Event()
 # Sealed messages per client address; the host has a limit of its own.
 SOURCE_MAX = 30
 SOURCE_WINDOW_S = 60
@@ -71,6 +78,7 @@ def refresh_host() -> dict:
     say so."""
     facts: dict = {"address": None, "published": False, "url": None, "channels": [],
                    "default_channels": [], "notifications": False, "host_chooses": False,
+                   "agent_turns": False, "models": [], "projects": [],
                    "checked_at": int(time.time())}
     try:
         described = host_api.describe()
@@ -89,6 +97,10 @@ def refresh_host() -> dict:
             facts.update(notifications=True, channels=notifications.get("channels") or [],
                          default_channels=notifications.get("default") or [],
                          host_chooses=notifications.get("choice") == CHOICE_HOST)
+        turns = described.get("agent_turns")
+        if isinstance(turns, dict):
+            # What a turn of the agent can run in here; the ids are the host's own.
+            facts.update(agent_turns=True, models=turns.get("models") or [], projects=turns.get("projects") or [])
     identity.remember_host(facts)
     return facts
 
@@ -137,6 +149,17 @@ def tell_users(stored: dict) -> None:
     own = identity.host_facts().get("address")
     _announce(NOTICE_KIND, "\u2190 " + outbox.short_address(stored["from"], own),
               kept.get("content") or stored.get("first_line") or "", str(stored["id"]))
+
+
+def accepted(stored: dict) -> None:
+    """A message was stored. One from a trusted agent is queued for this
+    agent to act on; the users are told of every other message, and of the
+    one that opens such an exchange."""
+    handed, first = trusted.offer(stored)
+    if handed:
+        _handoff_wake.set()
+    if not handed or first:
+        tell_users(stored)
 
 
 def announce_settled() -> int:
@@ -282,7 +305,7 @@ class Handler(BaseHTTPRequestHandler):
         except (peers.PeerUnavailable, identity.IdentityError, store.KeyUnavailable):
             return self._answer(503, {"error": "unavailable"})
         if stored is not None:
-            threading.Thread(target=tell_users, args=(stored,), daemon=True).start()
+            threading.Thread(target=accepted, args=(stored,), daemon=True).start()
         return self._answer(202, {"accepted": True})
 
 
@@ -304,6 +327,19 @@ def _background() -> None:
         time.sleep(REFRESH_S)
 
 
+def _handoffs() -> None:
+    """Hand the trusted agents' messages to the agent and send its answers
+    back: at once when one arrives, and while a turn runs."""
+    while True:
+        still_open = False
+        try:
+            still_open = trusted.step(tell=tell_users)
+        except Exception:  # noqa: BLE001 -- a missed pass, not a dead loop
+            logger.warning("hand-over pass failed", exc_info=True)
+        _handoff_wake.wait(HANDOFF_POLL_S if still_open else REFRESH_S)
+        _handoff_wake.clear()
+
+
 def serve() -> int:
     logging.basicConfig(level=logging.INFO, format="%(name)s: %(message)s")
     store.ensure_key(0)
@@ -311,6 +347,7 @@ def serve() -> int:
     facts = refresh_host()
     logger.info("address %s, published %s", facts.get("address"), facts.get("published"))
     threading.Thread(target=_background, daemon=True).start()
+    threading.Thread(target=_handoffs, daemon=True).start()
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
     return 0
 
@@ -332,6 +369,8 @@ def status() -> dict:
                         # Who is asked where notices go: the host's own settings, or this view.
                         "choice": CHOICE_HOST if facts.get("host_chooses") else CHOICE_HERE,
                         "chosen": identity.channel_choice()},
+            # Whose messages wake this agent, and what the host lets such a turn run in.
+            "trusted": trusted.described(),
             "counts": store.counts() if store.enabled() else None}
 
 

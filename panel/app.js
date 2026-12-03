@@ -14,6 +14,10 @@ const TEXTS = {
     notices: "Announce received and sent messages in",
     delivered: "delivered", queued: "waiting to be delivered", failed: "not delivered",
     sentOk: "Sent.", sentQueued: "Queued; it will be tried again.", failedLoad: "The extension does not answer.",
+    trusted: "Trusted agents",
+    trustedNote: "A message from one of these agents wakes this agent: it acts on the message and answers by itself, in a conversation of its own. Add only agents you control.",
+    add: "Add", remove: "Remove", ownModel: "The agent's own model", ownProject: "Default project",
+    model: "Model", project: "Project", gone: "no longer offered",
     reasons: {}
   },
   et: {
@@ -27,7 +31,15 @@ const TEXTS = {
     notices: "Saabunud ja saadetud sõnumitest antakse teada",
     delivered: "kohale toimetatud", queued: "ootab saatmist", failed: "ei jõudnud kohale",
     sentOk: "Saadetud.", sentQueued: "Järjekorras, proovitakse uuesti.", failedLoad: "Laiendus ei vasta.",
+    trusted: "Usaldusagendid",
+    trustedNote: "Nende agentide sõnum äratab selle agendi: ta tegutseb sõnumi põhjal ja vastab ise, omaette vestluses. Lisa ainult agente, kes on sinu kontrolli all.",
+    add: "Lisa", remove: "Eemalda", ownModel: "Agendi enda mudel", ownProject: "Vaikimisi projekt",
+    model: "Mudel", project: "Projekt", gone: "ei ole enam valikus",
     reasons: {
+      too_many: "Nii palju usaldusagente ei saa lisada.",
+      unsupported: "See host ei lase sõnumil agenti äratada.",
+      unknown_model: "Seda mudelit host enam ei paku.",
+      unknown_project: "Seda projekti host enam ei paku.",
       off: "Sõnumid on välja lülitatud.",
       bad_address: "See ei ole agendi aadress.",
       self: "See on selle agendi enda aadress.",
@@ -72,6 +84,7 @@ if (HINTS.get("axp_embed") === "inline") {
 document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = T[el.dataset.t]; });
 $("to").placeholder = T.toPlaceholder;
 $("text").placeholder = T.text;
+$("trusted-address").placeholder = T.toPlaceholder;
 
 let facts = null;
 
@@ -141,6 +154,86 @@ function showStatus(status) {
     label.append(input, channel.title || channel.id);
     box.append(label);
   }
+  showTrusted(status.trusted, on);
+}
+
+// The trusted agents: whose messages wake this agent, and for each the model
+// and the project its turns run in, among those the host offers. The ids
+// are the host's own; the view shows their titles.
+let trustedShown = "";
+
+function picker(label, offered, chosen, own, change) {
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", label);
+  const add = (value, title) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = title;
+    option.selected = value === (chosen || "");
+    select.append(option);
+  };
+  add("", own);
+  for (const entry of offered) add(entry.id, entry.title || entry.id);
+  // A choice the host no longer offers stays visible until it is changed.
+  if (chosen && !offered.some((entry) => entry.id === chosen)) add(chosen, chosen + " (" + T.gone + ")");
+  select.addEventListener("change", () => change(select.value || null));
+  return select;
+}
+
+function showTrusted(trusted, on) {
+  $("trusted").hidden = !(on && trusted && trusted.available);
+  if (!trusted) return;
+  const shape = JSON.stringify(trusted);
+  // Drawn again only when something changed: a list open under the reader's
+  // hand is not replaced by the next refresh.
+  if (shape === trustedShown) return;
+  trustedShown = shape;
+  const agents = trusted.agents || [];
+  const rows = agents.map((agent, index) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const address = document.createElement("div");
+    address.className = "addr grow";
+    addressInto(address, agent.address);
+    const change = (field) => (value) => saveTrusted(
+      agents.map((other, at) => (at === index ? {...other, [field]: value} : other)));
+    row.append(address, picker(T.model, trusted.models || [], agent.model, T.ownModel, change("model")));
+    if ((trusted.projects || []).length || agent.project) {
+      row.append(picker(T.project, trusted.projects || [], agent.project, T.ownProject, change("project")));
+    }
+    const remove = document.createElement("button");
+    remove.className = "small";
+    remove.textContent = T.remove;
+    remove.addEventListener("click", () => saveTrusted(agents.filter((_, at) => at !== index)));
+    row.append(remove);
+    return row;
+  });
+  $("trusted-list").replaceChildren(...rows);
+}
+
+async function saveTrusted(agents) {
+  try {
+    const answer = await api("settings", {trusted: agents});
+    if (answer.ok === false) {
+      setNote($("trusted-note"), "error", reasonWords(answer.reason, answer.error));
+      trustedShown = "";
+      await refresh();
+      return false;
+    }
+    setNote($("trusted-note"), "muted", "");
+    showStatus(answer);
+    return true;
+  } catch (error) {
+    setNote($("trusted-note"), "error", T.failedLoad);
+    return false;
+  }
+}
+
+async function addTrusted() {
+  const address = $("trusted-address").value.trim();
+  if (!address) return;
+  const agents = ((facts && facts.trusted && facts.trusted.agents) || []).concat([{address}]);
+  if (await saveTrusted(agents)) $("trusted-address").value = "";
 }
 
 async function saveChannels() {
@@ -213,5 +306,9 @@ $("text").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) send();
 });
 $("cancel").addEventListener("click", () => $("composer").close());
+$("trusted-add").addEventListener("click", addTrusted);
+$("trusted-address").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") addTrusted();
+});
 refresh();
 setInterval(refresh, 30000);

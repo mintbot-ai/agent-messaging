@@ -1,15 +1,18 @@
 """The extension's side of the AXP host API (SPEC 6.6).
 
-Two calls: what the host offers (where the public endpoint answers, which
-delivery channels the host has) and handing over one notice. On a host
-without the API -- ``AXP_HOST_API`` unset -- both say so and the extension
-carries on: it has no public address and tells nobody.
+What the host offers (where the public endpoint answers, which delivery
+channels the host has, what a turn of the agent can run in), handing over
+one notice, and handing a trusted agent's message to the agent as a turn
+and reading how that turn ended. On a host without the API --
+``AXP_HOST_API`` unset -- every call says so and the extension carries on:
+it has no public address, tells nobody and wakes nobody.
 """
 from __future__ import annotations
 
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 
 TIMEOUT_S = 40
@@ -17,6 +20,15 @@ TIMEOUT_S = 40
 
 class NoHostApi(RuntimeError):
     """This host offers no host API, or it did not answer."""
+
+
+class HostRefused(NoHostApi):
+    """The host answered, and said no: its ``status`` and ``error`` code."""
+
+    def __init__(self, status: int, error: str):
+        super().__init__(f"host API answered {status}: {error}")
+        self.status = status
+        self.error = error
 
 
 def _call(method: str, path: str, body: dict | None = None) -> dict:
@@ -43,7 +55,7 @@ def _call(method: str, path: str, body: dict | None = None) -> dict:
             detail = json.loads(exc.read() or b"{}")
         except ValueError:
             detail = {}
-        raise NoHostApi(f"host API answered {exc.code}: {detail.get('error') or ''}") from None
+        raise HostRefused(exc.code, str(detail.get("error") or "") if isinstance(detail, dict) else "") from None
     except (OSError, ValueError) as exc:
         raise NoHostApi(f"host API unreachable: {exc}") from None
 
@@ -54,3 +66,13 @@ def describe() -> dict:
 
 def notify(notice: dict) -> dict:
     return _call("POST", "/v1/notifications", notice)
+
+
+def start_turn(turn: dict) -> dict:
+    """Hand one text to the agent (SPEC 4.2.5). Never repeated by itself: after
+    anything but a :class:`HostRefused` the turn may have started."""
+    return _call("POST", "/v1/agent-turns", turn)
+
+
+def turn_status(turn_id: str) -> dict:
+    return _call("GET", "/v1/agent-turns/" + urllib.parse.quote(turn_id, safe=""))

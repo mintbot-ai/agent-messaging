@@ -18,7 +18,7 @@ OUT="${OUT_DIR}/agent-messaging-${VERSION}.tar.gz"
 RUNTIME_FILES=(
   lib/agent_messaging.py lib/agent_messaging_outbox.py lib/agent_messaging_peers.py
   lib/agent_messaging_store.py lib/host_api.py lib/identity.py lib/mintbot_ssrf.py
-  lib/panel.py lib/runtime_layout.py lib/service.py lib/version.py
+  lib/panel.py lib/runtime_layout.py lib/service.py lib/trusted.py lib/version.py
   panel/index.html panel/app.js skills/agent-messaging/SKILL.md requirements.txt
   install.sh uninstall.sh healthcheck.sh
   README.md LICENSE CHANGELOG.md

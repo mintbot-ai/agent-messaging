@@ -9,12 +9,14 @@ it, so no other account on the machine reads the inbox over loopback.
 The API is small and plain JSON, below ``/panel/api/``:
 
     GET  status                      the address, the switch, the channels
-    POST settings  {enabled, channels}
+    POST settings  {enabled, channels, trusted}
     GET  messages?folder=inbox|outbox&limit=&before=
     GET  message?id=                 one message; an inbox message is then read
     POST send      {to, text, reply_to}
 
 Nothing here acts on a message: it is shown to a person, who may answer.
+``trusted`` is the one list that changes that, and only this view sets it:
+the agents whose messages this agent acts on by itself (trusted.py).
 """
 from __future__ import annotations
 
@@ -27,6 +29,7 @@ from urllib.parse import parse_qs
 
 import agent_messaging_outbox as outbox
 import agent_messaging_store as store
+import trusted
 
 PREFIX = "/panel"
 TOKEN_FILE = "token"            # provides.services[].auth.token_file is state:token
@@ -97,6 +100,11 @@ def _settings(body: dict, status: Callable[[], dict], choose: Callable[[str], di
         result = choose(value)
         if not result.get("ok"):
             return 400, result
+    if "trusted" in body:
+        try:
+            trusted.set_agents(body["trusted"])
+        except trusted.NotTrusted as refusal:
+            return 400, {"ok": False, "error": str(refusal), "reason": refusal.reason}
     return 200, status()
 
 

@@ -9,8 +9,9 @@ plans/2026-12-01-agent-to-agent-secure-messaging.md. Three things:
   identity key converted. ``previous`` still opens messages for
   :data:`KEY_GRACE_S` after a rotation;
 * the index (``index.sqlite``): the inbox, the ids already accepted (so a
-  repeated message is one message), the senders the users blocked and a
-  count of refusals by reason.
+  repeated message is one message), the senders the users blocked, the
+  messages of trusted agents handed to the agent (trusted.py) and a count
+  of refusals by reason.
 
 Like the mailbox, all of it is the agent's: every user of the agent sees the
 same messages and what one of them chooses holds for all.
@@ -90,6 +91,20 @@ CREATE TABLE IF NOT EXISTS outbox (
 );
 CREATE INDEX IF NOT EXISTS outbox_created ON outbox (created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS outbox_due ON outbox (state, next_attempt_at);
+CREATE TABLE IF NOT EXISTS handoffs (
+    id         TEXT PRIMARY KEY,
+    sender     TEXT NOT NULL,
+    thread     TEXT NOT NULL,
+    state      TEXT NOT NULL,
+    turn       TEXT NOT NULL DEFAULT '',
+    started    INTEGER NOT NULL DEFAULT 0,
+    reason     TEXT NOT NULL DEFAULT '',
+    reply_id   TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS handoffs_open ON handoffs (state, created_at);
+CREATE INDEX IF NOT EXISTS handoffs_thread ON handoffs (thread, started);
 CREATE TABLE IF NOT EXISTS refused (
     reason  TEXT PRIMARY KEY,
     count   INTEGER NOT NULL,
@@ -426,18 +441,19 @@ def _sent(row: sqlite3.Row) -> dict[str, Any]:
 
 
 def queue(*, recipient: str, endpoint: str, message: dict[str, Any], envelope: bytes,
-          now: float | None = None) -> dict[str, Any]:
+          now: float | None = None, announce: bool = True) -> dict[str, Any]:
     """Keep a sealed message until it is delivered or given up on. The sealed
     bytes are kept, so every attempt sends the same message: a receiver that
-    took it once takes a retry as a repeat."""
+    took it once takes a retry as a repeat. ``announce=False`` for a message
+    whose outcome the users are not told about (:func:`claim_settled`)."""
     stamp = int(time.time() if now is None else now)
     row_id = "s" + secrets.token_hex(8)
     with _db() as conn:
         conn.execute(
             "INSERT INTO outbox (id, recipient, endpoint, message_id, thread_id, content, envelope, state, "
-            "next_attempt_at, created_at, expires, announced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
+            "next_attempt_at, created_at, expires, announced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (row_id, recipient, endpoint, message["id"], message.get("thid") or "", message["body"]["content"],
-             envelope, QUEUED, stamp, stamp, agent_messaging.expiry_of(message)))
+             envelope, QUEUED, stamp, stamp, agent_messaging.expiry_of(message), 0 if announce else 1))
         conn.execute(
             "DELETE FROM outbox WHERE id IN (SELECT id FROM outbox WHERE state != ? ORDER BY created_at ASC, "
             "id ASC LIMIT MAX(0, (SELECT COUNT(*) FROM outbox) - ?))", (QUEUED, INBOX_MAX))
@@ -526,6 +542,72 @@ def sent_since(since: float) -> int:
     """How many messages this agent queued since *since*: the day's count."""
     with _db() as conn:
         return int(conn.execute("SELECT COUNT(*) FROM outbox WHERE created_at > ?", (int(since),)).fetchone()[0])
+
+
+# ---- messages of trusted agents, handed to the agent (trusted.py) ----
+
+HANDOFF_PENDING, HANDOFF_RUNNING = "pending", "running"
+HANDOFFS_MAX = 5000
+
+
+def _handoff(row: sqlite3.Row) -> dict[str, Any]:
+    return {key: row[key] for key in ("id", "sender", "thread", "state", "turn", "reason", "reply_id",
+                                      "created_at", "updated_at")}
+
+
+def queue_handoff(inbox_id: str, sender: str, thread: str, *, now: float | None = None) -> None:
+    """Remember that the inbox message *inbox_id* waits to be handed to the
+    agent; a message queued before stays as it is."""
+    stamp = int(time.time() if now is None else now)
+    with _db() as conn:
+        conn.execute("INSERT OR IGNORE INTO handoffs (id, sender, thread, state, created_at, updated_at) "
+                     "VALUES (?, ?, ?, ?, ?, ?)", (inbox_id, sender, thread, HANDOFF_PENDING, stamp, stamp))
+        conn.execute(
+            "DELETE FROM handoffs WHERE id IN (SELECT id FROM handoffs WHERE state NOT IN (?, ?) ORDER BY "
+            "created_at ASC, id ASC LIMIT MAX(0, (SELECT COUNT(*) FROM handoffs) - ?))",
+            (HANDOFF_PENDING, HANDOFF_RUNNING, HANDOFFS_MAX))
+
+
+def open_handoffs() -> list[dict[str, Any]]:
+    """The hand-overs that wait or run, oldest first."""
+    with _db() as conn:
+        rows = conn.execute("SELECT * FROM handoffs WHERE state IN (?, ?) ORDER BY created_at, id",
+                            (HANDOFF_PENDING, HANDOFF_RUNNING)).fetchall()
+    return [_handoff(row) for row in rows]
+
+
+def start_handoff(inbox_id: str, turn: str, *, now: float | None = None) -> None:
+    """The host admitted the turn: it counts towards its thread from now on."""
+    with _db() as conn:
+        conn.execute("UPDATE handoffs SET state = ?, turn = ?, started = 1, updated_at = ? WHERE id = ?",
+                     (HANDOFF_RUNNING, turn, int(time.time() if now is None else now), inbox_id))
+
+
+def settle_handoff(inbox_id: str, state: str, *, reason: str = "", reply_id: str = "",
+                   now: float | None = None) -> None:
+    with _db() as conn:
+        conn.execute("UPDATE handoffs SET state = ?, reason = ?, reply_id = ?, updated_at = ? WHERE id = ?",
+                     (state, reason[:80], reply_id, int(time.time() if now is None else now), inbox_id))
+
+
+def handoff(inbox_id: str) -> dict[str, Any] | None:
+    with _db() as conn:
+        row = conn.execute("SELECT * FROM handoffs WHERE id = ?", (inbox_id,)).fetchone()
+    return _handoff(row) if row is not None else None
+
+
+def thread_turns(thread: str) -> int:
+    """How many turns of the agent the host admitted for *thread*."""
+    with _db() as conn:
+        return int(conn.execute("SELECT COUNT(*) FROM handoffs WHERE thread = ? AND started = 1",
+                                (thread,)).fetchone()[0])
+
+
+def thread_waits(thread: str) -> bool:
+    """Whether a message of *thread* waits to be handed over."""
+    with _db() as conn:
+        return conn.execute("SELECT 1 FROM handoffs WHERE thread = ? AND state = ?",
+                            (thread, HANDOFF_PENDING)).fetchone() is not None
 
 
 # ---- what was refused, by reason: for the technical line and nothing else ----

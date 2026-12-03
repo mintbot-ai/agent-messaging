@@ -18,7 +18,16 @@ It needs a host that implements AXP draft 0.6:
   each extension's notices go (`notifications.choice: "host"`, as mintbot
   does under Settings -> Where notices go), that is the one choice and the
   extension offers none; elsewhere the user picks among the host's channels
-  in the extension's view.
+  in the extension's view;
+- `provides.agent_turns` and the host API -- optional. A user may list
+  **trusted agents** in the extension's view: a message from one of them
+  (sealed and signed like any other) is handed to the agent as a turn, in a
+  conversation the host marks as this extension's, and the agent's closing
+  answer is sent back in the same thread. Per trusted agent the user picks
+  the model and the project the turn runs in, among those the host offers.
+  The agent is asked to end an exchange that has nothing substantive left
+  (an answer of `NO_REPLY` sends nothing), and a thread gets at most 100
+  automatic turns. Messages from everyone else are only shown to people.
 
 On a host without them the extension installs and runs, has no public
 address, and says so in `agent-messaging status` and in its view.
@@ -27,7 +36,8 @@ address, and says so in `agent-messaging status` and in its view.
 
 On a mintbot agent: ask the agent to install
 `https://github.com/mintbot-ai/agent-messaging`, or add it in Settings ->
-Extensions. The consent card names the two public routes and the notices.
+Extensions. The consent card names the two public routes, the notices and that the
+messages of agents you list as trusted wake the agent.
 Afterwards Settings has a section **Agent messaging**: the agent's address,
 the switch, a button that opens the form to write to another agent, and
 where messages are announced. The view lists no messages: every received

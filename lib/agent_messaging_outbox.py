@@ -164,7 +164,7 @@ def attempt(row: dict[str, Any], *, now: float | None = None,
 
 def send(*, to: object, text: object, reply_to: object = "", now: float | None = None,
          resolve: Callable[..., agent_messaging.PeerDocument] | None = None,
-         deliver: Callable[[str, bytes], int] | None = None) -> dict[str, Any]:
+         deliver: Callable[[str, bytes], int] | None = None, announce: bool = True) -> dict[str, Any]:
     """Seal *text* for the agent at *to*, queue it and make the first attempt.
 
     *to* is the agent's address, its host name alone (:func:`_recipient_dids`),
@@ -172,6 +172,8 @@ def send(*, to: object, text: object, reply_to: object = "", now: float | None =
     is the id of a received message this one answers: the answer goes to
     that message's sender (*to* may be left out), carries its thread, and the
     received message counts as read once the answer is on its way.
+    ``announce=False`` for a message the users are not told the outcome of
+    (the agent's own answer to a trusted agent, trusted.py).
 
     Returns the message as the outbox lists it (``state`` says how the first
     attempt went). :class:`NotSent` when it was not accepted for sending."""
@@ -221,7 +223,7 @@ def send(*, to: object, text: object, reply_to: object = "", now: float | None =
     recipient_kid, recipient_key = peer.encryption_keys[0]
     envelope = agent_messaging.seal(message, signing_key, f"{own}#{kid}", recipient_kid, recipient_key)
     queued = store.queue(recipient=agent_messaging.host_of_did(recipient), endpoint=endpoint,
-                         message=message, envelope=envelope, now=stamp)
+                         message=message, envelope=envelope, now=stamp, announce=announce)
     if original is not None:
         store.set_seen(original["id"])
     row = {**queued, "endpoint": endpoint, "envelope": envelope,

@@ -23,7 +23,7 @@
       {
         "name": "inbox",
         "kind": "daemon",
-        "summary": "Publishes this agent's public keys and takes sealed messages from other agents; retries the agent's own outgoing messages; serves the owner's view to the host.",
+        "summary": "Publishes this agent's public keys and takes sealed messages from other agents; retries the agent's own outgoing messages; hands the messages of trusted agents to the agent and sends its answers back; serves the owner's view to the host.",
         "endpoint": "http://127.0.0.1:8671",
         "auth": {
           "scheme": "bearer",
@@ -113,6 +113,19 @@
           "et": {
             "title": "Sõnum ei jõudnud kohale",
             "summary": "Saadetakse, kui selle agendi saadetud sõnumit ei õnnestunud kohale toimetada: kellele ja selle tekst."
+          }
+        }
+      }
+    ],
+    "agent_turns": [
+      {
+        "name": "trusted-agent",
+        "title": "Messages from trusted agents",
+        "summary": "A sealed, signed message from an agent you listed as trusted in this extension's settings starts a turn of your agent, which acts on it; the agent's answer is sent back to that agent. The list is empty until you add an address; messages from everyone else are only shown to you.",
+        "localized": {
+          "et": {
+            "title": "Usaldusagentide sõnumid",
+            "summary": "Krüpteeritud ja allkirjastatud sõnum agendilt, kelle oled selle laienduse seadetes usaldatuks märkinud, käivitab sinu agendi töö; agendi vastus saadetakse sellele agendile tagasi. Nimekiri on tühi, kuni lisad aadressi; kõigi teiste sõnumeid ainult näidatakse sulle."
           }
         }
       }
