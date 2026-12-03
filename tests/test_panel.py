@@ -135,6 +135,11 @@ def test_the_user_picks_among_the_hosts_channels(view):
     assert view("/panel/api/settings", {"channels": None})[1]["notices"]["chosen"] is None
 
 
+def test_the_view_offers_no_choice_where_the_host_asks_its_users():
+    script = (ROOT / "panel" / "app.js").read_text(encoding="utf-8")
+    assert 'notices.choice !== "host"' in script
+
+
 def test_the_switch(view):
     assert view("/panel/api/settings", {"enabled": False})[1]["enabled"] is False
     assert view("/did.json", token=None)[0] == 404, "switched off, the address answers nobody"

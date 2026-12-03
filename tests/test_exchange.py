@@ -94,6 +94,33 @@ def test_notices_go_to_the_channels_the_user_chose_among_the_hosts_own(agents, m
     assert service.set_channels("default")["notices"]["chosen"] is None
 
 
+def test_on_a_host_whose_users_choose_there_no_channel_is_named(agents, monkeypatch):
+    """The host asks its users where this extension's notices go: a choice
+    made here before is not sent along, and none can be made here."""
+    become, _ = agents
+    become(BOB)
+    assert service.set_channels("whatsapp")["ok"] is True
+    identity.remember_host({**identity.host_facts(), "host_chooses": True})
+    notices = []
+    monkeypatch.setattr(host_api, "notify", lambda notice: notices.append(notice) or {})
+    service.tell_users({"id": "m2", "from": ALICE, "first_line": ""})
+    assert "channels" not in notices[0]
+    assert service.status()["notices"]["choice"] == "host"
+    assert service.set_channels("signal")["ok"] is False
+    assert service.set_channels("default")["ok"] is False
+
+
+def test_the_host_says_who_chooses(monkeypatch, tmp_path):
+    monkeypatch.setenv("AXP_STATE_DIR", str(tmp_path))
+    described = {"host": "h/1", "public_endpoints": {},
+                 "notifications": {"channels": [{"id": "panel", "title": "Panel"}], "default": ["panel"]}}
+    monkeypatch.setattr(host_api, "describe", lambda: described)
+    assert service.refresh_host()["host_chooses"] is False
+    assert service.status()["notices"]["choice"] == "extension"
+    described["notifications"]["choice"] = "host"
+    assert service.refresh_host()["host_chooses"] is True
+
+
 def test_how_a_sent_message_came_out_is_announced_once(agents, monkeypatch):
     become, resolve = agents
     become(ALICE)

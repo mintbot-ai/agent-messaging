@@ -124,7 +124,10 @@ function showStatus(status) {
     : !status.address ? T.noAddress : !status.published ? T.withdrawn : T.share;
   $("actions").hidden = !on;
   const notices = status.notices || {};
-  $("notices").hidden = !(on && notices.available && (notices.channels || []).length);
+  // A host whose users choose where notices go in its own settings shows
+  // that choice itself: asked here too, it would have two answers.
+  $("notices").hidden = !(on && notices.available && notices.choice !== "host"
+    && (notices.channels || []).length);
   const chosen = notices.chosen;
   const box = $("channels");
   box.textContent = "";

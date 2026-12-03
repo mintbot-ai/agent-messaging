@@ -14,7 +14,11 @@ It needs a host that implements AXP draft 0.6:
 - `provides.notifications` and the host API -- the extension tells the
   agent's users that a message arrived. It names no delivery channel: the
   host says which channels it has (a panel and Telegram on one host,
-  Signal and WhatsApp on another) and the user picks among those.
+  Signal and WhatsApp on another). Where the host asks its users where
+  each extension's notices go (`notifications.choice: "host"`, as mintbot
+  does under Settings -> Where notices go), that is the one choice and the
+  extension offers none; elsewhere the user picks among the host's channels
+  in the extension's view.
 
 On a host without them the extension installs and runs, has no public
 address, and says so in `agent-messaging status` and in its view.
@@ -43,6 +47,7 @@ JSON API (`/panel/api/...`, see `lib/panel.py`) answer nobody.
 ```
 agent-messaging status                      address, publication, notice channels, counts
 agent-messaging on | off                    take messages or not
+                                            (the three below: only on a host that leaves the choice to the extension)
 agent-messaging channels default            notices go where the host delivers by default
 agent-messaging channels <id>[,<id>...]     ...or only to these of the host's channels
 agent-messaging channels none               ...or nowhere

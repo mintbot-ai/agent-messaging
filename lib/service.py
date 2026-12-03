@@ -42,6 +42,8 @@ ENDPOINT = "didcomm"            # provides.public_endpoints[].name in the manife
 # provides.notifications[].name: a message arrived; one this agent sent was
 # delivered; one it sent could not be.
 NOTICE_KIND = "message-received"
+# ``notifications.choice`` of the host API (SPEC 6.6): who is asked where notices go.
+CHOICE_HOST, CHOICE_HERE = "host", "extension"
 NOTICE_SENT = "message-sent"
 NOTICE_NOT_DELIVERED = "message-not-delivered"
 # What a notice may carry (AXP notifications: TITLE_MAX, BODY_MAX).
@@ -62,7 +64,8 @@ def refresh_host() -> dict:
     and keep the answer for the command line. Without a host API the facts
     say so."""
     facts: dict = {"address": None, "published": False, "url": None, "channels": [],
-                   "default_channels": [], "notifications": False, "checked_at": int(time.time())}
+                   "default_channels": [], "notifications": False, "host_chooses": False,
+                   "checked_at": int(time.time())}
     try:
         described = host_api.describe()
     except host_api.NoHostApi as exc:
@@ -78,7 +81,8 @@ def refresh_host() -> dict:
         notifications = described.get("notifications")
         if isinstance(notifications, dict):
             facts.update(notifications=True, channels=notifications.get("channels") or [],
-                         default_channels=notifications.get("default") or [])
+                         default_channels=notifications.get("default") or [],
+                         host_chooses=notifications.get("choice") == CHOICE_HOST)
     identity.remember_host(facts)
     return facts
 
@@ -97,8 +101,10 @@ def _notice_text(text: object, limit: int) -> str:
 
 
 def _announce(kind: str, title: str, body: str, dedupe_key: str) -> None:
-    """Hand the host one notice. The channels are the ones the user chose
-    among those the host offers NOW; none chosen means the host's default.
+    """Hand the host one notice. On a host whose users choose where notices
+    go in the host's own settings, it names no channel: that choice is the
+    answer. Elsewhere the channels are the ones the user chose here among
+    those the host offers NOW; none chosen means the host's default.
     The title is the other agent's address behind an arrow -- in for a
     message that came, out for one that went -- so it reads the same in any
     language; the host words the kind in its reader's."""
@@ -107,9 +113,10 @@ def _announce(kind: str, title: str, body: str, dedupe_key: str) -> None:
     text = _notice_text(body, NOTICE_BODY_MAX)
     if text:
         notice["body"] = text
-    chosen = identity.channel_choice()
+    facts = identity.host_facts()
+    chosen = None if facts.get("host_chooses") else identity.channel_choice()
     if chosen is not None:
-        offered = {c.get("id") for c in identity.host_facts().get("channels") or [] if isinstance(c, dict)}
+        offered = {c.get("id") for c in facts.get("channels") or [] if isinstance(c, dict)}
         notice["channels"] = [c for c in chosen if c in offered]
     try:
         host_api.notify(notice)
@@ -311,13 +318,19 @@ def status() -> dict:
             "notices": {"available": bool(facts.get("notifications")),
                         "channels": facts.get("channels") or [],
                         "host_default": facts.get("default_channels") or [],
+                        # Who is asked where notices go: the host's own settings, or this view.
+                        "choice": CHOICE_HOST if facts.get("host_chooses") else CHOICE_HERE,
                         "chosen": identity.channel_choice()},
             "counts": store.counts() if store.enabled() else None}
 
 
 def set_channels(value: str) -> dict:
     """``default`` hands the choice back to the host; otherwise a comma list
-    of ids the host offers (``none`` for no channel at all)."""
+    of ids the host offers (``none`` for no channel at all). Refused on a
+    host whose users choose in its own settings: a second choice here would
+    be a second answer to one question."""
+    if identity.host_facts().get("host_chooses"):
+        return {"ok": False, "error": "where notices go is chosen in this host's own settings"}
     if value == "default":
         identity.choose_channels(None)
         return status()
