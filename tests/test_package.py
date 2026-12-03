@@ -13,10 +13,17 @@ def test_the_artifact_lists_every_runtime_file():
     script = (ROOT / "scripts" / "build-artifact.sh").read_text(encoding="utf-8")
     listed = set(re.search(r"RUNTIME_FILES=\((.*?)\n\)", script, re.S).group(1).split())
     shipped = {str(path.relative_to(ROOT)) for path in (ROOT / "lib").glob("*.py")}
+    shipped |= {str(path.relative_to(ROOT)) for path in (ROOT / "panel").iterdir()}
     shipped |= {"panel/index.html", "skills/agent-messaging/SKILL.md", "requirements.txt",
                 "install.sh", "uninstall.sh", "healthcheck.sh"}
     assert shipped <= listed, sorted(shipped - listed)
     assert all((ROOT / name).is_file() for name in listed)
+
+
+def test_the_install_hook_installs_every_file_of_the_view():
+    hook = (ROOT / "install.sh").read_text(encoding="utf-8")
+    for path in (ROOT / "panel").iterdir():
+        assert f'"${{SOURCE_DIR}}/panel/{path.name}" "${{PREFIX}}/panel/{path.name}"' in hook, path.name
 
 
 def test_the_manifest_declares_what_the_code_serves():

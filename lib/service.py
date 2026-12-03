@@ -203,10 +203,10 @@ class Handler(BaseHTTPRequestHandler):
         target = urlsplit(self.path)
         route = target.path[len(panel.PREFIX):]
         if not route.startswith("/api/"):
-            document = panel.page() if route in ("/", "/index.html") and self.command in ("GET", "HEAD") else None
-            if document is None:
+            found = panel.asset(route) if self.command in ("GET", "HEAD") else None
+            if found is None:
                 return self._answer(404, {"error": "not_found"})
-            return self._send(200, document, "text/html; charset=utf-8")
+            return self._send(200, *found)
         raw = b""
         if self.command == "POST":
             length = self.headers.get("Content-Length", "")

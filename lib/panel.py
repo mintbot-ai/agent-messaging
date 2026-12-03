@@ -54,10 +54,22 @@ def authorized(header: str | None) -> bool | None:
     return scheme.lower() == "bearer" and hmac.compare_digest(presented.strip().encode(), token.encode())
 
 
-def page() -> bytes | None:
-    """The view's one document, installed beside the library."""
+# The view's files, installed beside the library: the document and its one
+# script. Nothing else is served, whatever the path asks for.
+ASSETS = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/index.html": ("index.html", "text/html; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+}
+
+
+def asset(route: str) -> tuple[bytes, str] | None:
+    """The file the view asks for at *route* (below ``/panel``) and its type."""
+    known = ASSETS.get(route)
+    if known is None:
+        return None
     try:
-        return (Path(__file__).resolve().parent.parent / "panel" / "index.html").read_bytes()
+        return (Path(__file__).resolve().parent.parent / "panel" / known[0]).read_bytes(), known[1]
     except OSError:
         return None
 

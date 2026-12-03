@@ -1,6 +1,7 @@
 """The owner's view: nothing without the service's token, and the same
 messages the command line shows."""
 import json
+import re
 import sys
 import threading
 import urllib.error
@@ -80,6 +81,28 @@ def test_the_page_is_served_and_names_no_host(view):
     assert status == 200 and b"<!doctype html>" in page
     for word in (b"mintbot", b"Telegram", b"telegram"):
         assert word not in page, "the view offers the host's own channels, by the titles the host gives"
+
+
+def test_the_page_runs_no_script_of_its_own_and_its_script_is_served(view):
+    """A host shows the view under a content policy that runs only scripts
+    fetched from the view's own address: a script written into the document,
+    or a handler in an attribute, is dropped there and the page stays an
+    empty shell (it did, on mintbot, until this was a file)."""
+    page = view("/panel/", raw=True)[1].decode()
+    scripts = re.findall(r"<script\b([^>]*)>(.*?)</script>", page, re.S)
+    assert scripts == [(' src="app.js"', "")]
+    assert not re.search(r"\son[a-z]+\s*=", page), "no handler attributes either"
+    assert "javascript:" not in page
+    status, script = view("/panel/app.js", raw=True)
+    assert status == 200 and b'fetch("api/" + path' in script
+    assert view("/panel/app.js", token=None)[0] == 401
+    for word in (b"mintbot", b"Telegram", b"telegram"):
+        assert word not in script
+
+
+def test_the_view_takes_the_hosts_language_and_colour_scheme_from_its_address():
+    script = (ROOT / "panel" / "app.js").read_text(encoding="utf-8")
+    assert 'HINTS.get("axp_lang")' in script and 'HINTS.get("axp_theme")' in script
 
 
 def test_status_carries_the_version_address_and_the_hosts_channels(view):

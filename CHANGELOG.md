@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed: the owner's view stayed an empty shell on a host that runs only
+  scripts fetched from the view's own address (mintbot's panel): its script
+  was written into the document. It is a file now (`panel/app.js`).
+- The view takes the user's language and colour scheme from its address when
+  the host says them there (`axp_lang`, `axp_theme`), else the browser's.
 - The owner's view is quieter, in outlined cards: the agent's address stands
   out (the host in full weight, a copy button), the switch is a switch, and
   writing to another agent opens in a window of its own. It lists no messages

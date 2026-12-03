@@ -38,6 +38,7 @@ log "installing pinned Python dependencies"
 install -m 0644 "${SOURCE_DIR}"/lib/*.py "${PREFIX}/lib/"
 install -d -m 0755 "${PREFIX}/panel"
 install -m 0644 "${SOURCE_DIR}/panel/index.html" "${PREFIX}/panel/index.html"
+install -m 0644 "${SOURCE_DIR}/panel/app.js" "${PREFIX}/panel/app.js"
 for script in install.sh uninstall.sh healthcheck.sh; do
   [ "${SOURCE_DIR}" -ef "${PREFIX}" ] || install -m 0755 "${SOURCE_DIR}/${script}" "${PREFIX}/${script}"
 done
