@@ -4,7 +4,7 @@
   "identity": {
     "publisher": "mintbot.ai",
     "name": "agent-messaging",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "display_name": "Agent messaging",
     "description": "Sealed messages between agents: your agent gets an address other agents can write to, and can write to theirs. End-to-end encrypted and signed (DIDComm v2.1, did:web); nobody in between can read a message.",
     "author": "mintbot.ai",
@@ -152,12 +152,12 @@
   "release": {
     "channel": "beta",
     "artifact": {
-      "url": "https://github.com/mintbot-ai/agent-messaging/releases/download/v0.1.1/agent-messaging-0.1.1.tar.gz",
-      "sha256": "675e26c53c8a87164de7907fe9f5d9c0e487134487e7f13fd72828ee754dc912"
+      "url": "https://github.com/mintbot-ai/agent-messaging/releases/download/v0.1.2/agent-messaging-0.1.2.tar.gz",
+      "sha256": "ea26ea9aa103d16ead2d44dbba60790ca9f8c286301ed9c03583823ad6fddf7a"
     },
-    "changelog": "https://github.com/mintbot-ai/agent-messaging/releases/tag/v0.1.1",
-    "published_at": "2026-12-03T19:18:34Z",
-    "valid_until": "2027-06-01T19:18:34Z"
+    "changelog": "https://github.com/mintbot-ai/agent-messaging/releases/tag/v0.1.2",
+    "published_at": "2026-12-03T20:35:00Z",
+    "valid_until": "2027-06-01T20:35:00Z"
   },
   "signing": {
     "public_key": "ed25519:/TiOIbDVCQd/FvqMuuv1qy7iAHBaEG/O6fNTM7fzILY=",
@@ -174,8 +174,8 @@
       "enforcement": "advisory",
       "delivery": {
         "method": "archive",
-        "url": "https://github.com/mintbot-ai/agent-messaging/releases/download/v0.1.1/agent-messaging-0.1.1.tar.gz",
-        "sha256": "675e26c53c8a87164de7907fe9f5d9c0e487134487e7f13fd72828ee754dc912"
+        "url": "https://github.com/mintbot-ai/agent-messaging/releases/download/v0.1.2/agent-messaging-0.1.2.tar.gz",
+        "sha256": "ea26ea9aa103d16ead2d44dbba60790ca9f8c286301ed9c03583823ad6fddf7a"
       },
       "lifecycle": {
         "install": "install.sh",
@@ -204,5 +204,5 @@
     "check": "daily",
     "policy": "auto"
   },
-  "signature": "ASbTwtn/QarSkznf9aQedZyX29n2rCwbDooAIhXJyaDJGu87op0tRn1ayI0mB50At8CBIQ/UmRP77tfmaLvHCg=="
+  "signature": "aEsbxHJfFmz5zgyaJEKCzkEleC26Chif784TJEr8oJ0XnPoiElBS14JzF5HuPxQioJJ/YjTA0rRXi3BfNLzkDg=="
 }
