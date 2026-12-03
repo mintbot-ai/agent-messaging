@@ -282,6 +282,11 @@ def reading(message_id: str, mark_read: bool = True) -> dict[str, Any]:
     if mark_read and not message["seen"]:
         store.set_seen(message_id)
         message["seen"] = True
+    handed = store.handoff(message_id)
+    if handed is not None:
+        # A trusted agent's message: how handing it to this agent came out
+        # (trusted.py), and the answer that went back, if one did.
+        message["handoff"] = {"state": handed["state"], "reason": handed["reason"], "reply_id": handed["reply_id"]}
     return {"ok": True, "folder": "inbox", "message": message}
 
 

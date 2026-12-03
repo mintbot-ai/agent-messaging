@@ -79,6 +79,7 @@ def test_nobody_is_trusted_until_a_user_says_so(bob):
     assert not _step() and bob.turns == []
     assert [notice["dedupe_key"] for notice in bob.notices] == [stored["id"]]
     assert store.handoff(stored["id"]) is None
+    assert "handoff" not in outbox.reading(stored["id"])["message"]
 
 
 def test_the_list_keeps_an_address_as_senders_are_known_and_the_hosts_own_choices(bob):
@@ -155,6 +156,9 @@ def test_a_trusted_agents_message_wakes_the_agent_and_its_answer_goes_back(bob):
     # The answer carries the thread, and its outcome is not announced.
     assert reply["thread_id"] == store.read(stored["id"])["message_id"]
     assert service.announce_settled() == 0 and len(bob.notices) == 1
+    # Whoever reads the message sees how it came out.
+    assert outbox.reading(stored["id"])["message"]["handoff"] == {
+        "state": "answered", "reason": "", "reply_id": settled["reply_id"]}
 
 
 def test_the_thread_goes_on_in_one_conversation_and_counts_its_turns(bob):
