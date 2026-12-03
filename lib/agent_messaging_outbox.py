@@ -51,10 +51,11 @@ FIRST_DELAY_S = 60
 REASONS = {
     "off": "agent messaging is switched off on this agent; a user switches it on in the extension's "
            "own settings view",
-    "bad_address": "the recipient must be an agent's host name (agent1118.example.com) or its did:web DID",
+    "bad_address": "the recipient must be an agent's address as its status shows it, its host name alone, "
+                   "its did:web DID or the https:// address of its endpoint",
     "self": "that is this agent's own address",
     "bad_text": "the text must be between 1 character and 64 KiB",
-    "bad_reply": "reply_to must be the id of a received message from that same sender",
+    "bad_reply": "reply_to must be the id of a received message, and the recipient (if given) its sender",
     "daily_limit": f"this agent has sent {DAILY_MAX} messages in the last 24 hours, its daily limit",
     "not_accepting": "this agent does not accept secure messages",
     "unreachable": "the recipient could not be reached",
@@ -89,6 +90,57 @@ def _recipient_did(to: object) -> str:
         raise NotSent("bad_address") from None
 
 
+def _recipient_dids(did: str, own_address: str) -> list[str]:
+    """The DIDs a recipient's *did* may stand for, itself first. A host name
+    alone also stands for the agent that host publishes at the same path as
+    this agent's host publishes this one: ``agent12.example.com`` is
+    ``agent12.example.com:ext:agent-messaging:didcomm`` to an agent at
+    ``agent8.example.org:ext:agent-messaging:didcomm``. The path is learnt
+    from this agent's own address, so no host's layout is written here."""
+    address = agent_messaging.host_of_did(did)
+    own_path = own_address.partition(":")[2]
+    if ":" in address or not own_path:
+        return [did]
+    return [did, agent_messaging.did_for_host(f"{address}:{own_path}")]
+
+
+def short_address(address: object, own_address: object) -> str:
+    """How a user writes *address* to this agent: its host name alone when
+    that agent lives at the same path on its host as this one on its own
+    (what :func:`send` takes back, see :func:`_recipient_dids`), else whole."""
+    text = str(address or "")
+    host, _, path = text.partition(":")
+    return host if path and path == str(own_address or "").partition(":")[2] else text
+
+
+def _reachable(candidates: list[str], own: str, now: float,
+               resolve: Callable[..., agent_messaging.PeerDocument] | None,
+               ) -> tuple[str, agent_messaging.PeerDocument, str]:
+    """The first of *candidates* whose host publishes a document to seal a
+    message for, with that document and its endpoint. A host name whose own
+    ``did.json`` is something else -- a web site's page -- gives way to the
+    next; the reason the last one was not taken is the one given."""
+    reason = "not_accepting"
+    for did in candidates:
+        if did == own:
+            raise NotSent("self")
+        try:
+            peer = (resolve or peers.resolve)(did, now=now)
+        except peers.PeerNotFound:
+            reason = "not_accepting"
+            continue
+        except peers.PeerUnavailable:
+            reason = "unreachable"
+            continue
+        except agent_messaging.MessageRefused:
+            reason = "not_accepting"
+            continue
+        if peer.endpoint is not None and peer.encryption_keys:
+            return did, peer, peer.endpoint
+        reason = "not_accepting"
+    raise NotSent(reason)
+
+
 def attempt(row: dict[str, Any], *, now: float | None = None,
             deliver: Callable[[str, bytes], int] | None = None) -> dict[str, Any] | None:
     """Try to deliver one queued message (a row of ``store.due``) and record
@@ -114,16 +166,26 @@ def send(*, to: object, text: object, reply_to: object = "", now: float | None =
          resolve: Callable[..., agent_messaging.PeerDocument] | None = None,
          deliver: Callable[[str, bytes], int] | None = None) -> dict[str, Any]:
     """Seal *text* for the agent at *to*, queue it and make the first attempt.
-    ``reply_to`` is the id of a received message this one answers; the answer
-    then carries that message's thread.
+
+    *to* is the agent's address, its host name alone (:func:`_recipient_dids`),
+    its ``did:web`` DID or its endpoint's ``https://`` address. ``reply_to``
+    is the id of a received message this one answers: the answer goes to
+    that message's sender (*to* may be left out), carries its thread, and the
+    received message counts as read once the answer is on its way.
 
     Returns the message as the outbox lists it (``state`` says how the first
     attempt went). :class:`NotSent` when it was not accepted for sending."""
     stamp = time.time() if now is None else now
     if not store.enabled():
         raise NotSent("off")
+    original = None
+    if str(reply_to or "").strip():
+        original = store.read(str(reply_to).strip())
+        if original is None:
+            raise NotSent("bad_reply")
+        if not str(to or "").strip():
+            to = original["from"]
     recipient = _recipient_did(to)
-    host = agent_messaging.host_of_did(recipient)
     try:
         own = agent_messaging.did_for_host(identity.own_address())
     except (identity.IdentityError, agent_messaging.MessageRefused):
@@ -132,35 +194,37 @@ def send(*, to: object, text: object, reply_to: object = "", now: float | None =
         kid, signing_key = identity.messaging_signing_key()
     except identity.IdentityError:
         raise NotSent("unavailable") from None
-    if recipient == own:
-        raise NotSent("self")
-    thread_id = None
-    if str(reply_to or "").strip():
-        original = store.read(str(reply_to).strip())
-        if original is None or original["from"] != host:
+    candidates = _recipient_dids(recipient, agent_messaging.host_of_did(own))
+    if original is not None:
+        # An answer goes to the one who wrote: an address given must be theirs.
+        candidates = [did for did in candidates if agent_messaging.host_of_did(did) == original["from"]]
+        if not candidates:
             raise NotSent("bad_reply")
-        thread_id = original["thread_id"] or original["message_id"]
+    if candidates[0] == own:
+        raise NotSent("self")
+    thread_id = (original["thread_id"] or original["message_id"]) if original is not None else None
     if store.sent_since(stamp - 86400) >= DAILY_MAX:
         raise NotSent("daily_limit")
-    try:
-        message = agent_messaging.build_message(sender=own, recipient=recipient, content=text,  # type: ignore[arg-type]
-                                                created_time=int(stamp), thread_id=thread_id)
-    except agent_messaging.MessageRefused:
-        raise NotSent("bad_text") from None
-    try:
-        peer = (resolve or peers.resolve)(recipient, now=stamp)
-    except peers.PeerNotFound:
-        raise NotSent("not_accepting") from None
-    except peers.PeerUnavailable:
-        raise NotSent("unreachable") from None
-    except agent_messaging.MessageRefused:
-        raise NotSent("not_accepting") from None
-    if peer.endpoint is None or not peer.encryption_keys:
-        raise NotSent("not_accepting")
+
+    def build(recipient_did: str, message_id: str | None = None) -> dict[str, Any]:
+        try:
+            return agent_messaging.build_message(
+                sender=own, recipient=recipient_did, content=text,  # type: ignore[arg-type]
+                created_time=int(stamp), message_id=message_id, thread_id=thread_id)
+        except agent_messaging.MessageRefused:
+            raise NotSent("bad_text") from None
+
+    message = build(candidates[0])   # the text is checked before anybody is asked
+    recipient, peer, endpoint = _reachable(candidates, own, stamp, resolve)
+    if recipient != candidates[0]:
+        message = build(recipient, message["id"])
     recipient_kid, recipient_key = peer.encryption_keys[0]
     envelope = agent_messaging.seal(message, signing_key, f"{own}#{kid}", recipient_kid, recipient_key)
-    queued = store.queue(recipient=host, endpoint=peer.endpoint, message=message, envelope=envelope, now=stamp)
-    row = {**queued, "endpoint": peer.endpoint, "envelope": envelope,
+    queued = store.queue(recipient=agent_messaging.host_of_did(recipient), endpoint=endpoint,
+                         message=message, envelope=envelope, now=stamp)
+    if original is not None:
+        store.set_seen(original["id"])
+    row = {**queued, "endpoint": endpoint, "envelope": envelope,
            "expires": agent_messaging.expiry_of(message)}
     return attempt(row, now=stamp, deliver=deliver) or queued
 
@@ -222,7 +286,11 @@ def reading(message_id: str, mark_read: bool = True) -> dict[str, Any]:
 def main(argv: list[str] | None = None, stdin=None) -> int:
     parser = argparse.ArgumentParser(prog="agent_messaging_outbox")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("send", help="send the message given as JSON on standard input: {to, text, reply_to}")
+    send_parser = commands.add_parser(
+        "send", help="send a message: with --to or --reply-to its text is standard input as it is; "
+                     "without them standard input is JSON {to, text, reply_to}")
+    send_parser.add_argument("--to", default="", help="the agent's address, or its host name alone")
+    send_parser.add_argument("--reply-to", default="", help="the id of the received message this answers")
     list_parser = commands.add_parser("list")
     list_parser.add_argument("--folder", choices=("inbox", "outbox"), default="inbox")
     list_parser.add_argument("--limit", type=int, default=20)
@@ -236,8 +304,14 @@ def main(argv: list[str] | None = None, stdin=None) -> int:
     elif args.command == "read":
         result = reading(args.message_id, not args.keep_unread)
     else:
+        source = stdin or sys.stdin
         try:
-            request = json.loads((stdin or sys.stdin).read())
+            if args.to or args.reply_to:
+                # The text as it is: nothing in it to quote or escape. Only the
+                # line end a here-document adds after it is not part of it.
+                request = {"to": args.to, "text": source.read().rstrip(), "reply_to": args.reply_to}
+            else:
+                request = json.loads(source.read())
             if not isinstance(request, dict):
                 raise ValueError("not an object")
         except ValueError:

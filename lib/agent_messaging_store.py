@@ -285,10 +285,14 @@ def _migrate(conn: sqlite3.Connection) -> None:
             pass  # another connection added it first
 
 
+# A message that names no thread starts one: its own id is the thread's
+# (DIDComm: ``thid`` defaults to ``id``). Both folders list it so, and an
+# answer and what it answers share one ``thread_id`` on either side.
+
 def _summary(row: sqlite3.Row) -> dict[str, Any]:
     first_line = next((line.strip() for line in row["content"].splitlines() if line.strip()), "")
     return {"id": row["id"], "from": row["sender"], "first_line": first_line[:200],
-            "thread_id": row["thread_id"], "created_time": row["created_time"],
+            "thread_id": row["thread_id"] or row["message_id"], "created_time": row["created_time"],
             "received_at": row["received_at"], "seen": bool(row["seen"])}
 
 
@@ -416,7 +420,8 @@ QUEUED, DELIVERED, FAILED = "queued", "delivered", "failed"
 def _sent(row: sqlite3.Row) -> dict[str, Any]:
     first_line = next((line.strip() for line in row["content"].splitlines() if line.strip()), "")
     return {"id": row["id"], "to": row["recipient"], "first_line": first_line[:200],
-            "thread_id": row["thread_id"], "created_at": row["created_at"], "state": row["state"],
+            "thread_id": row["thread_id"] or row["message_id"], "created_at": row["created_at"],
+            "state": row["state"],
             "reason": row["reason"], "attempts": row["attempts"], "delivered_at": row["delivered_at"]}
 
 

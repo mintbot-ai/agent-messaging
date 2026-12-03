@@ -1,4 +1,5 @@
 """Two agents exchange a sealed message; the receiver's users are told."""
+import io
 import json
 import sqlite3
 import sys
@@ -220,3 +221,112 @@ def test_without_a_host_api_the_extension_says_so(tmp_path, monkeypatch):
     assert service.status()["host_api"] is False
     with pytest.raises(identity.IdentityError):
         identity.own_address()
+
+
+CAROL = "carol.example:ext:agent-messaging:didcomm"   # an agent on a host like Alice's
+
+
+def _web_sites_at_bare_hosts(resolve):
+    """A host whose own ``/.well-known/did.json`` is a page of its web site
+    (an agent's host may well be one): no document there."""
+    def resolving(did, **kwargs):
+        try:
+            return resolve(did, **kwargs)
+        except KeyError:
+            raise agent_messaging.MessageRefused("bad_did_document") from None
+    return resolving
+
+
+def test_a_host_name_alone_reaches_the_agent_at_this_agents_path(agents, monkeypatch):
+    become, resolve = agents
+    resolving = _web_sites_at_bare_hosts(resolve)
+    become(CAROL)
+    become(ALICE)
+    posted = []
+    sent = outbox.send(to="Carol.example", text="Thursday at ten?", resolve=resolving,
+                       deliver=lambda endpoint, envelope: posted.append((endpoint, envelope)) or 202)
+    assert sent["to"] == CAROL and sent["state"] == store.DELIVERED
+    assert posted[0][0] == agent_messaging.endpoint_url(CAROL)
+    # The host name of an agent its host gives the whole origin names that agent.
+    assert outbox.send(to="bob.example", text="Hi", resolve=resolving, deliver=lambda *_: 202)["to"] == BOB
+    with pytest.raises(outbox.NotSent) as refusal:
+        outbox.send(to="alice.example", text="Hi", resolve=resolving, deliver=lambda *_: 202)
+    assert refusal.value.reason == "self"
+
+    def dave_down(did, **kwargs):
+        if did == agent_messaging.DID_PREFIX + "dave.example:ext:agent-messaging:didcomm":
+            raise peers.PeerUnavailable("dave.example: ConnectError")
+        return resolving(did, **kwargs)
+
+    with pytest.raises(outbox.NotSent) as refusal:
+        outbox.send(to="dave.example", text="Hi", resolve=dave_down, deliver=lambda *_: 202)
+    assert refusal.value.reason == "unreachable", "the reason is that of the agent the host name stood for"
+
+    notices = []
+    monkeypatch.setattr(host_api, "notify", lambda notice: notices.append(notice) or {})
+    assert service.announce_settled() == 2
+    assert sorted(notice["title"] for notice in notices) == ["\u2192 bob.example", "\u2192 carol.example"]
+
+    become(CAROL)
+    service.tell_users(service.receive(posted[0][1], resolve=resolving))
+    assert notices[-1]["title"] == "\u2190 alice.example", "named as Carol would write back"
+    become(BOB)   # its host gives it the whole origin: there is no path to share
+    with pytest.raises(outbox.NotSent) as refusal:
+        outbox.send(to="carol.example", text="Hi", resolve=resolving, deliver=lambda *_: 202)
+    assert refusal.value.reason == "not_accepting"
+
+
+def test_an_answer_needs_only_the_id_of_what_it_answers(agents):
+    """It goes to the one who wrote, in the same thread on both sides, and
+    what it answers counts as read."""
+    become, resolve = agents
+    become(CAROL)
+    become(ALICE)
+    posted = []
+
+    def deliver(endpoint, envelope):
+        posted.append(envelope)
+        return 202
+
+    first = outbox.send(to=CAROL, text="Thursday at ten?", resolve=resolve, deliver=deliver)
+    assert first["thread_id"] == store.read_sent(first["id"])["message_id"], "a first message starts a thread"
+
+    become(CAROL)
+    received = service.receive(posted[-1], resolve=resolve)
+    assert received["thread_id"] == first["thread_id"] and received["seen"] is False
+    with pytest.raises(outbox.NotSent) as refusal:
+        outbox.send(to=BOB, text="Yes.", reply_to=received["id"], resolve=resolve, deliver=deliver)
+    assert refusal.value.reason == "bad_reply", "an answer goes to the one who wrote"
+    assert store.read(received["id"])["seen"] is False
+    answer = outbox.send(to="", text="Yes.", reply_to=received["id"], resolve=resolve, deliver=deliver)
+    assert answer["to"] == ALICE and answer["thread_id"] == first["thread_id"]
+    assert store.read(received["id"])["seen"] is True
+    again = outbox.send(to="alice.example", text="See you.", reply_to=received["id"], resolve=resolve,
+                        deliver=deliver)
+    assert again["to"] == ALICE and again["thread_id"] == first["thread_id"]
+
+    become(ALICE)
+    replied = service.receive(posted[-2], resolve=resolve)
+    assert replied["thread_id"] == first["thread_id"]
+
+
+def test_the_command_line_sends_the_text_as_it_is(agents, monkeypatch, capsys):
+    """Nothing to quote or escape: the text is standard input, word for word."""
+    become, resolve = agents
+    posted = []
+    monkeypatch.setattr(peers, "resolve", resolve)
+    monkeypatch.setattr(peers, "deliver", lambda endpoint, envelope: posted.append(envelope) or 202)
+    become(ALICE)
+    text = 'He said "hi" -- $HOME & 100%\n\n  an indented line'
+    assert outbox.main(["send", "--to", BOB], stdin=io.StringIO(text + "\n")) == 0
+    sent = json.loads(capsys.readouterr().out)
+    assert sent["ok"] is True and sent["message"]["state"] == "delivered"
+
+    become(BOB)
+    stored = service.receive(posted[0], resolve=resolve)
+    assert store.read(stored["id"])["content"] == text
+    assert outbox.main(["send", "--reply-to", stored["id"]], stdin=io.StringIO("Got it.\n")) == 0
+    answer = json.loads(capsys.readouterr().out)["message"]
+    assert answer["to"] == ALICE and answer["thread_id"] == stored["thread_id"]
+    assert outbox.main(["send"], stdin=io.StringIO("not json")) == 0
+    assert json.loads(capsys.readouterr().out) == {"ok": False, "error": "the request must be a JSON object"}

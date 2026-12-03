@@ -46,6 +46,12 @@ NOTICE_KIND = "message-received"
 CHOICE_HOST, CHOICE_HERE = "host", "extension"
 NOTICE_SENT = "message-sent"
 NOTICE_NOT_DELIVERED = "message-not-delivered"
+# What this build does that an older one did not, for a check from outside:
+# ``short-address`` -- a host name alone reaches the agent at this agent's
+# path there, and notices name such an agent by its host; ``replies`` -- an
+# answer needs only the id of what it answers, both folders list the thread
+# and answering marks the received message read.
+FEATURES = ("short-address", "replies")
 # What a notice may carry (AXP notifications: TITLE_MAX, BODY_MAX).
 NOTICE_TITLE_MAX, NOTICE_BODY_MAX = 120, 1000
 _CONTROL = re.compile("[\x00-\x09\x0b-\x1f\x7f]")
@@ -107,7 +113,8 @@ def _announce(kind: str, title: str, body: str, dedupe_key: str) -> None:
     those the host offers NOW; none chosen means the host's default.
     The title is the other agent's address behind an arrow -- in for a
     message that came, out for one that went -- so it reads the same in any
-    language; the host words the kind in its reader's."""
+    language; the host words the kind in its reader's. The address is the
+    one a user would write back to (``outbox.short_address``)."""
     notice = {"kind": kind, "title": _notice_text(" ".join(title.split()), NOTICE_TITLE_MAX),
               "dedupe_key": dedupe_key[:120]}
     text = _notice_text(body, NOTICE_BODY_MAX)
@@ -127,7 +134,8 @@ def _announce(kind: str, title: str, body: str, dedupe_key: str) -> None:
 def tell_users(stored: dict) -> None:
     """A message was accepted: who it is from, and its text."""
     kept = store.read(str(stored["id"])) or {}
-    _announce(NOTICE_KIND, "\u2190 " + str(stored["from"]),
+    own = identity.host_facts().get("address")
+    _announce(NOTICE_KIND, "\u2190 " + outbox.short_address(stored["from"], own),
               kept.get("content") or stored.get("first_line") or "", str(stored["id"]))
 
 
@@ -136,9 +144,11 @@ def announce_settled() -> int:
     or given up on -- once each, whoever sent them: the view's form, or the
     agent's command line, which has no host API of its own. How many."""
     settled = store.claim_settled()
+    own = identity.host_facts().get("address") if settled else None
     for sent in settled:
         kind = NOTICE_SENT if sent["state"] == store.DELIVERED else NOTICE_NOT_DELIVERED
-        _announce(kind, "\u2192 " + str(sent["to"]), sent.get("content") or "", "sent-" + str(sent["id"]))
+        _announce(kind, "\u2192 " + outbox.short_address(sent["to"], own), sent.get("content") or "",
+                  "sent-" + str(sent["id"]))
     return len(settled)
 
 
@@ -315,6 +325,7 @@ def status() -> dict:
             "host": facts.get("host"), "host_api": "error" not in facts, "host_error": facts.get("error"),
             # The kinds of notice this build hands the host, for a check from outside.
             "announces": [NOTICE_KIND, NOTICE_SENT, NOTICE_NOT_DELIVERED],
+            "features": list(FEATURES),
             "notices": {"available": bool(facts.get("notifications")),
                         "channels": facts.get("channels") or [],
                         "host_default": facts.get("default_channels") or [],

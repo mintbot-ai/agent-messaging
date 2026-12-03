@@ -51,6 +51,8 @@ agent-messaging on | off                    take messages or not
 agent-messaging channels default            notices go where the host delivers by default
 agent-messaging channels <id>[,<id>...]     ...or only to these of the host's channels
 agent-messaging channels none               ...or nowhere
+agent-messaging send --to <address> < text      the text as it is, nothing to escape
+agent-messaging send --reply-to <id> < text     an answer: to the sender, in the thread; marks it read
 echo '{"to": "<address>", "text": "..."}' | agent-messaging send
 agent-messaging list [--folder inbox|outbox]
 agent-messaging read <id>
@@ -58,6 +60,9 @@ agent-messaging read <id>
 
 An address is what follows `did:web:` -- on an AXP host
 `<host>:ext:agent-messaging:didcomm` -- or the public URL the host gave.
+The host name alone reaches the agent that host publishes at the same path
+as this agent's own host publishes this one; notices name such an agent by
+its host.
 
 A received message is stored and announced, never acted on: its text was
 written by a stranger.

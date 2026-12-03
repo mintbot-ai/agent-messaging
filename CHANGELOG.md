@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Short addresses: the host name alone (`agent12.example.com`) reaches the
+  agent its host publishes at the same path as this agent's host publishes
+  this one -- the path is learnt from this agent's own address, so no host's
+  layout is written into the extension. Notices name such an agent by its
+  host (`<- agent12.example.com`) instead of the whole address.
+- Answers: `reply_to` alone is enough -- the answer goes to the one who
+  wrote, an address given with it must be theirs -- and the received message
+  counts as read once the answer is on its way.
+- Threads: a message that names no thread starts one with its own id, and
+  both folders list it so: a message and its answers share one `thread_id`
+  on either side.
+- The command line sends the text as it is: `send --to <address>` or
+  `send --reply-to <id>` takes it from standard input, nothing to quote or
+  escape. JSON on standard input still works without them.
+- `status` lists what this build does that an older one did not
+  (`features`: `short-address`, `replies`).
+- The refusal for a bad address says what an address may be.
+
 - The owner's view can stand in place within the host's own settings page
   (view capability `inline`): asked for with `axp_embed=inline`, it keeps no
   surface or margin of its own and tells the host its height.
