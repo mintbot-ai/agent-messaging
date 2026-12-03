@@ -40,7 +40,8 @@
         "path": "/panel/",
         "capabilities": [
           "pin",
-          "fullscreen"
+          "fullscreen",
+          "inline"
         ]
       }
     ],

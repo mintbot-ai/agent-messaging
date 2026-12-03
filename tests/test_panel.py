@@ -105,6 +105,20 @@ def test_the_view_takes_the_hosts_language_and_colour_scheme_from_its_address():
     assert 'HINTS.get("axp_lang")' in script and 'HINTS.get("axp_theme")' in script
 
 
+def test_the_view_can_stand_in_place_within_the_hosts_page():
+    """The manifest offers it, the page then keeps no surface or margin of its
+    own, and it tells the host its height; in a window of its own it paints
+    its surface itself, whatever the host's frame stands on."""
+    manifest = json.loads((ROOT / "agent-extension.json").read_text(encoding="utf-8"))
+    assert "inline" in manifest["provides"]["panel_views"][0]["capabilities"]
+    script = (ROOT / "panel" / "app.js").read_text(encoding="utf-8")
+    assert 'HINTS.get("axp_embed") === "inline"' in script
+    assert 'parent.postMessage({axp: "view-height"' in script
+    page = (ROOT / "panel" / "index.html").read_text(encoding="utf-8")
+    assert "html { background: Canvas; color: CanvasText; }" in page
+    assert "html.inline { background: transparent; }" in page
+
+
 def test_status_carries_the_version_address_and_the_hosts_channels(view):
     status, facts = view("/panel/api/status")
     assert status == 200 and facts["version"] == __version__ and facts["enabled"] is True

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The owner's view can stand in place within the host's own settings page
+  (view capability `inline`): asked for with `axp_embed=inline`, it keeps no
+  surface or margin of its own and tells the host its height.
+- Fixed: in a window of its own the view was dark text on the host's dark
+  frame when the host's colour scheme was light. It paints its own surface.
 - Fixed: the owner's view stayed an empty shell on a host that runs only
   scripts fetched from the view's own address (mintbot's panel): its script
   was written into the document. It is a file now (`panel/app.js`).

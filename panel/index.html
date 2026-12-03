@@ -9,12 +9,21 @@
      that is on, the one primary button). */
   :root { color-scheme: light dark; --line: #8883; --muted: #888d; --hover: #8881; --accent: #2563eb; --warn: #c0392b; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 18px 20px; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  /* The page paints its own surface: a host's frame may stand on any colour. */
+  html { background: Canvas; color: CanvasText; }
+  body { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 18px 20px;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  /* Shown in place within the host's own page (axp_embed=inline): the host's
+     surface shows through and the page keeps no margin of its own. The
+     composer may be taller than the frame is yet; the frame grows to it. */
+  html.inline { background: transparent; }
+  html.inline body { padding: 0; }
+  html.inline dialog { max-height: none; }
   h2 { font-size: 13px; font-weight: 500; margin: 0; color: var(--muted); }
   h3 { font-size: 16px; font-weight: 600; margin: 0 0 14px; }
   p { margin: 0; }
   .muted { color: var(--muted); font-size: 13px; }
-  section { margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
+  section { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .grow { flex: 1 1 220px; min-width: 0; }
   /* An agent's address: the host that names the agent in full weight, the

@@ -55,6 +55,20 @@ if (["light", "dark"].includes(HINTS.get("axp_theme"))) {
   document.documentElement.style.colorScheme = HINTS.get("axp_theme");
 }
 const $ = (id) => document.getElementById(id);
+// Shown in place within the host's own page (axp_embed=inline), the view
+// says how tall it is: a frame cannot grow with its page by itself. The open
+// composer counts, for it stands over the page, not in it.
+if (HINTS.get("axp_embed") === "inline") {
+  document.documentElement.classList.add("inline");
+  const tellHeight = () => {
+    const composer = $("composer");
+    const height = Math.max(document.body.getBoundingClientRect().height, composer.open ? composer.offsetHeight + 24 : 0);
+    parent.postMessage({axp: "view-height", height: Math.ceil(height)}, "*");
+  };
+  const watch = new ResizeObserver(tellHeight);
+  watch.observe(document.body);
+  watch.observe($("composer"));
+}
 document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = T[el.dataset.t]; });
 $("to").placeholder = T.toPlaceholder;
 $("text").placeholder = T.text;
