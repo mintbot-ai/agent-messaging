@@ -60,6 +60,14 @@ FEATURES = ("short-address", "replies", "trusted-agents")
 NOTICE_TITLE_MAX, NOTICE_BODY_MAX = 120, 1000
 _CONTROL = re.compile("[\x00-\x09\x0b-\x1f\x7f]")
 REFRESH_S = 60
+# A notice the host could not take just now (429, 5xx, no answer) waits here
+# and is handed over again with every pass, which then come this often; the
+# host takes a notice of one dedupe_key once (SPEC 4.2.4). Kept in memory:
+# a restart forgets what waited.
+NOTICE_RETRY_S = 15
+NOTICE_KEPT_S = 3600
+_waiting_notices: deque = deque(maxlen=100)
+_waiting_lock = threading.Lock()
 # How often a running turn of the agent is asked about.
 HANDOFF_POLL_S = 3
 _handoff_wake = threading.Event()
@@ -118,7 +126,34 @@ def _notice_text(text: object, limit: int) -> str:
     return value if len(value) <= limit else value[:limit - 1].rstrip() + "\u2026"
 
 
-def _announce(kind: str, title: str, body: str, dedupe_key: str) -> None:
+def _hand_over(notice: dict) -> bool:
+    """Hand the host one notice; False when it should be tried again."""
+    try:
+        host_api.notify(notice)
+    except host_api.HostRefused as refusal:
+        logger.info("notice not sent: %s", refusal)
+        return not (refusal.status == 429 or refusal.status >= 500)
+    except host_api.NoHostApi as exc:
+        logger.info("notice not sent: %s", exc)
+        # A host without the API never takes it; one that did not answer may.
+        return not os.environ.get("AXP_HOST_API")
+    return True
+
+
+def retry_notices(*, now: float | None = None) -> int:
+    """Hand the waiting notices over again, oldest first, stopping at the
+    first the host still cannot take. How many still wait."""
+    stamp = time.time() if now is None else now
+    with _waiting_lock:
+        while _waiting_notices:
+            since, notice = _waiting_notices[0]
+            if stamp - since <= NOTICE_KEPT_S and not _hand_over(notice):
+                break
+            _waiting_notices.popleft()
+        return len(_waiting_notices)
+
+
+def _announce(kind: str, title: str, body: str, dedupe_key: str, *, now: float | None = None) -> None:
     """Hand the host one notice. On a host whose users choose where notices
     go in the host's own settings, it names no channel: that choice is the
     answer. Elsewhere the channels are the ones the user chose here among
@@ -137,10 +172,9 @@ def _announce(kind: str, title: str, body: str, dedupe_key: str) -> None:
     if chosen is not None:
         offered = {c.get("id") for c in facts.get("channels") or [] if isinstance(c, dict)}
         notice["channels"] = [c for c in chosen if c in offered]
-    try:
-        host_api.notify(notice)
-    except host_api.NoHostApi as exc:
-        logger.info("notice not sent: %s", exc)
+    if not _hand_over(notice):
+        with _waiting_lock:
+            _waiting_notices.append((time.time() if now is None else now, notice))
 
 
 def tell_users(stored: dict) -> None:
@@ -324,7 +358,12 @@ def _background() -> None:
         except Exception:  # noqa: BLE001 -- a missed pass, not a dead loop
             logger.warning("background pass failed", exc_info=True)
         _announce_quietly()
-        time.sleep(REFRESH_S)
+        waiting = 0
+        try:
+            waiting = retry_notices()
+        except Exception:  # noqa: BLE001 -- the next pass tries again
+            logger.warning("handing waiting notices over failed", exc_info=True)
+        time.sleep(NOTICE_RETRY_S if waiting else REFRESH_S)
 
 
 def _handoffs() -> None:

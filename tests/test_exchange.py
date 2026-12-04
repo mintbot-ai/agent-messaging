@@ -168,6 +168,52 @@ def test_the_command_line_lists_and_reads_both_folders(agents, capsys):
     assert run("read", "no-such-id") == {"ok": False, "error": "no such message"}
 
 
+def test_a_notice_the_host_could_not_take_just_now_is_handed_over_again(agents, monkeypatch):
+    """A host that answers 429 or 5xx, or does not answer, has not refused the
+    notice: it waits and goes again, once (Beaver run #3781: one 429 lost the
+    notice of a sent message for good)."""
+    become, resolve = agents
+    become(ALICE)
+    monkeypatch.setenv("AXP_HOST_API", "http://127.0.0.1:1/axp-host/agent-messaging")
+    answers = [host_api.HostRefused(429, "rate_limited"), host_api.HostRefused(503, "unavailable"),
+               host_api.NoHostApi("host API unreachable: timed out")]
+    notices = []
+
+    def notify(notice):
+        if answers:
+            raise answers.pop(0)
+        notices.append(notice)
+        return {}
+
+    monkeypatch.setattr(host_api, "notify", notify)
+    service._waiting_notices.clear()
+    sent = outbox.send(to=BOB, text="Thursday at ten?", resolve=resolve, deliver=lambda *_: 202)
+    assert service.announce_settled() == 1 and notices == []
+    assert service.retry_notices() == 1 and service.retry_notices() == 1 and notices == []
+    assert service.retry_notices() == 0
+    assert [notice["dedupe_key"] for notice in notices] == ["sent-" + sent["id"]]
+    assert service.retry_notices() == 0 and len(notices) == 1
+
+
+def test_a_notice_the_host_refused_or_has_no_api_for_does_not_wait(agents, monkeypatch):
+    become, _ = agents
+    become(ALICE)
+    service._waiting_notices.clear()
+    monkeypatch.setenv("AXP_HOST_API", "http://127.0.0.1:1/axp-host/agent-messaging")
+    monkeypatch.setattr(host_api, "notify", lambda notice: (_ for _ in ()).throw(host_api.HostRefused(400, "invalid")))
+    service._announce(service.NOTICE_KIND, "a", "b", "k-1")
+    monkeypatch.delenv("AXP_HOST_API")
+    monkeypatch.setattr(host_api, "notify", lambda notice: (_ for _ in ()).throw(host_api.NoHostApi("AXP_HOST_API is not set")))
+    service._announce(service.NOTICE_KIND, "a", "b", "k-2")
+    assert service.retry_notices() == 0
+    # A notice that waited an hour is given up on.
+    monkeypatch.setenv("AXP_HOST_API", "http://127.0.0.1:1/axp-host/agent-messaging")
+    monkeypatch.setattr(host_api, "notify", lambda notice: (_ for _ in ()).throw(host_api.HostRefused(429, "rate_limited")))
+    service._announce(service.NOTICE_KIND, "a", "b", "k-3", now=1000.0)
+    assert service.retry_notices(now=1000.0 + 60) == 1
+    assert service.retry_notices(now=1000.0 + service.NOTICE_KEPT_S + 1) == 0
+
+
 def test_an_index_from_the_first_release_announces_nothing_old(tmp_path, monkeypatch):
     monkeypatch.setenv("MINTBOT_AGENT_MESSAGING_DIR", str(tmp_path))
     conn = sqlite3.connect(tmp_path / "index.sqlite")
