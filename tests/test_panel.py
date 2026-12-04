@@ -119,6 +119,21 @@ def test_the_view_can_stand_in_place_within_the_hosts_page():
     assert "html.inline { background: transparent; }" in page
 
 
+def test_in_a_window_of_its_own_the_view_lists_the_messages_whole():
+    """A notice carries at most 1000 characters of a message: in a window of
+    its own the view lists the messages, received and sent, and an opened one
+    shows its whole text. In place within the host's page it stays the switch
+    and the settings, and asks for no message."""
+    page = (ROOT / "panel" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "panel" / "app.js").read_text(encoding="utf-8")
+    assert '<section id="messages" hidden>' in page and 'id="message-list"' in page
+    assert "if (INLINE || !(facts && facts.enabled))" in script
+    assert 'api("messages?folder=inbox&limit="' in script and 'api("messages?folder=outbox&limit="' in script
+    assert 'api("message?id=" + encodeURIComponent(message.id))' in script
+    assert "full.textContent = texts.get(message.id)" in script
+    assert "T.secretHidden" in script, "a secret shows what it is called, never its text"
+
+
 def test_status_carries_the_version_address_and_the_hosts_channels(view):
     status, facts = view("/panel/api/status")
     assert status == 200 and facts["version"] == __version__ and facts["enabled"] is True

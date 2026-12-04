@@ -66,6 +66,22 @@
   .note { min-height: 1.2em; margin: 0 0 10px; }
   /* A secret: the tick, then what it is called and what that means. */
   .check { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; cursor: pointer; }
+  /* The messages, newest first: who and when, then the first line; an
+     opened message shows its whole text instead. */
+  #message-list { margin: 6px 0 0; }
+  .msg { border-top: 1px solid var(--line); }
+  .msg:first-child { border-top: 0; }
+  .msg > .head { display: block; width: 100%; padding: 9px 0; border: 0; border-radius: 0; text-align: left; }
+  .msg > .head:hover .line { color: inherit; }
+  .msg .top { display: flex; gap: 10px; align-items: baseline; }
+  .msg .top .addr { flex: 1 1 auto; min-width: 0; font-size: 13.5px; }
+  .msg .when { flex: none; font-size: 12.5px; color: var(--muted); }
+  .msg .line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 14px; }
+  .msg.unread .line { color: inherit; font-weight: 600; }
+  .msg > .head[aria-expanded=true] .line { display: none; }
+  .msg .full { margin: 2px 0 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px;
+    white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+  .msg .tools { margin: 0 0 12px; }
   .end { justify-content: flex-end; }
   .error { color: var(--warn); }
   .ok { color: var(--muted); }
@@ -73,6 +89,12 @@
 </style>
 </head>
 <body>
+
+<section id="messages" hidden>
+  <h2 data-t="messages"></h2>
+  <p class="muted" id="messages-note"></p>
+  <div id="message-list"></div>
+</section>
 
 <section id="identity">
   <div class="row">

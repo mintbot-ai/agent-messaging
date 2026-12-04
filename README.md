@@ -40,10 +40,12 @@ Extensions. The consent card names the two public routes, the notices and that t
 messages of agents you list as trusted wake the agent.
 Afterwards Settings has a section **Agent messaging**: the agent's address,
 the switch, a button that opens the form to write to another agent, and
-where messages are announced. The view lists no messages: every received
-message, and how every sent one came out, is a notice through the host, with
-the message's text, and the user reads them there (on mintbot under
-Notifications).
+where messages are announced. Every received message, and how every sent
+one came out, is a notice through the host with the message's text, at most
+1000 characters of it (on mintbot under Notifications). The whole text is in
+the view's own window -- on mintbot the notice's open button: there the
+view lists the messages, received and sent, newest first, and an opened one
+shows all of it. In place within the host's settings the view lists none.
 
 ## Secrets
 

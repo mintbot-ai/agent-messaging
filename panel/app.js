@@ -22,6 +22,8 @@ const TEXTS = {
     secret: "This is a secret (a password, a key)", secretLabel: "What it is",
     secretPlaceholder: "For example: the password of the test database",
     secretNote: "The text is shown to nobody: on both sides notices and lists say only what it is. The other agent takes the text from its own disk.",
+    messages: "Messages", noMessages: "No messages yet.", copyText: "Copy text",
+    secretHidden: "A secret: its text is shown to nobody, only what it is.",
     reasons: {}
   },
   et: {
@@ -43,6 +45,8 @@ const TEXTS = {
     secret: "See on saladus (parool, võti)", secretLabel: "Mis see on",
     secretPlaceholder: "Näiteks: testandmebaasi parool",
     secretNote: "Teksti ei näidata kellelegi: teavitused ja nimekirjad ütlevad mõlemal pool ainult, mis see on. Teine agent võtab teksti oma kettalt.",
+    messages: "Sõnumid", noMessages: "Sõnumeid veel ei ole.", copyText: "Kopeeri tekst",
+    secretHidden: "Saladus: selle teksti ei näidata kellelegi, ainult mis see on.",
     reasons: {
       bad_label: "Saladusel peab olema üherealine kirjeldus (kuni 120 märki), mis ütleb, mis see on.",
       too_many: "Nii palju usaldusagente ei saa lisada.",
@@ -80,7 +84,8 @@ const $ = (id) => document.getElementById(id);
 // Shown in place within the host's own page (axp_embed=inline), the view
 // says how tall it is: a frame cannot grow with its page by itself. The open
 // composer counts, for it stands over the page, not in it.
-if (HINTS.get("axp_embed") === "inline") {
+const INLINE = HINTS.get("axp_embed") === "inline";
+if (INLINE) {
   document.documentElement.classList.add("inline");
   const tellHeight = () => {
     const composer = $("composer");
@@ -260,6 +265,157 @@ async function saveChannels() {
   showStatus(await api("settings", {channels: picked}));
 }
 
+// The messages, received and sent, newest first -- in a window of the view's
+// own only: in place within the host's page the view stays the switch and
+// the settings. A notice carries at most 1000 characters of a message; here
+// an opened message shows its whole text. A secret shows what it is called.
+const LIST_LIMIT = 50;
+let messagesShown = "";
+let firstList = true;
+const openIds = new Set();
+const texts = new Map();
+
+// How a user writes *address* to this agent: the host name alone where that
+// agent lives at the same path on its host as this one (the notices' form).
+function shortAddress(address, own) {
+  const text = String(address || "");
+  const cut = text.indexOf(":");
+  const path = cut < 0 ? "" : text.slice(cut + 1);
+  const ownCut = String(own || "").indexOf(":");
+  return path && ownCut >= 0 && path === String(own).slice(ownCut + 1) ? text.slice(0, cut) : text;
+}
+
+function when(seconds) {
+  try {
+    return new Intl.DateTimeFormat(document.documentElement.lang, {dateStyle: "medium", timeStyle: "short"})
+      .format(new Date(seconds * 1000));
+  } catch (error) {
+    return "";
+  }
+}
+
+async function refreshMessages() {
+  if (INLINE || !(facts && facts.enabled)) {
+    $("messages").hidden = true;
+    return;
+  }
+  let inbox, sent;
+  try {
+    [inbox, sent] = await Promise.all([api("messages?folder=inbox&limit=" + LIST_LIMIT),
+      api("messages?folder=outbox&limit=" + LIST_LIMIT)]);
+  } catch (error) {
+    $("messages").hidden = false;
+    setNote($("messages-note"), "error", T.failedLoad);
+    return;
+  }
+  if (!inbox.ok || !sent.ok) {
+    $("messages").hidden = true;
+    return;
+  }
+  const rows = inbox.messages.map((message) => ({...message, folder: "inbox", at: message.received_at}))
+    .concat(sent.messages.map((message) => ({...message, folder: "outbox", at: message.created_at})))
+    .sort((a, b) => b.at - a.at).slice(0, LIST_LIMIT);
+  $("messages").hidden = false;
+  showMessages(rows);
+}
+
+function showMessages(rows) {
+  // Drawn again only when something changed, so an open message and a
+  // selection in it stay put across the refreshes.
+  const shape = JSON.stringify(rows.map((message) => [message.id, message.seen, message.state]));
+  if (shape === messagesShown) return;
+  messagesShown = shape;
+  setNote($("messages-note"), "muted", rows.length ? "" : T.noMessages);
+  const own = (facts && facts.address) || "";
+  const items = rows.map((message) => messageItem(message, own));
+  $("message-list").replaceChildren(...items);
+  // The window is mostly opened from the notice of the message that just
+  // came or went: the newest one opens by itself, the first time.
+  if (firstList && rows.length) openIds.add(rows[0].id);
+  firstList = false;
+  items.forEach((item, at) => {
+    if (openIds.has(rows[at].id)) openMessage(item, rows[at]);
+  });
+}
+
+function messageItem(message, own) {
+  const item = document.createElement("div");
+  item.className = "msg" + (message.folder === "inbox" && !message.seen ? " unread" : "");
+  const head = document.createElement("button");
+  head.type = "button";
+  head.className = "head";
+  head.setAttribute("aria-expanded", "false");
+  const top = document.createElement("span");
+  top.className = "top";
+  const who = document.createElement("span");
+  who.className = "addr";
+  addressInto(who, shortAddress(message.folder === "inbox" ? message.from : message.to, own));
+  // In for a message that came, out for one that went: as the notices say it.
+  who.prepend(message.folder === "inbox" ? "\u2190 " : "\u2192 ");
+  const stamp = document.createElement("span");
+  stamp.className = "when";
+  stamp.textContent = when(message.at) + (message.folder === "outbox" ? " \u00b7 " + stateWords(message) : "");
+  top.append(who, stamp);
+  const line = document.createElement("span");
+  line.className = "line";
+  line.textContent = message.secret ? "\u{1F512} " + (message.label || message.first_line) : message.first_line;
+  head.append(top, line);
+  const body = document.createElement("div");
+  body.hidden = true;
+  head.addEventListener("click", () => (body.hidden ? openMessage(item, message) : closeMessage(item, message)));
+  item.append(head, body);
+  return item;
+}
+
+function closeMessage(item, message) {
+  openIds.delete(message.id);
+  item.firstChild.setAttribute("aria-expanded", "false");
+  item.lastChild.hidden = true;
+}
+
+async function openMessage(item, message) {
+  const [head, body] = item.children;
+  openIds.add(message.id);
+  head.setAttribute("aria-expanded", "true");
+  body.hidden = false;
+  if (message.secret) {
+    const note = document.createElement("p");
+    note.className = "muted tools";
+    note.textContent = T.secretHidden;
+    body.replaceChildren(note);
+    return;
+  }
+  if (!texts.has(message.id)) {
+    // Reading a received message counts it as read.
+    let answer = null;
+    try {
+      answer = await api("message?id=" + encodeURIComponent(message.id));
+    } catch (error) {
+      answer = null;
+    }
+    if (!answer || !answer.ok) {
+      const note = document.createElement("p");
+      note.className = "error tools";
+      note.textContent = T.failedLoad;
+      body.replaceChildren(note);
+      return;
+    }
+    texts.set(message.id, String(answer.message.content || ""));
+    item.classList.remove("unread");
+  }
+  const full = document.createElement("div");
+  full.className = "full";
+  full.textContent = texts.get(message.id);
+  const copy = document.createElement("button");
+  copy.className = "small";
+  copy.textContent = T.copyText;
+  copy.addEventListener("click", () => copyFrom(full, copy, T.copyText));
+  const tools = document.createElement("div");
+  tools.className = "row tools";
+  tools.append(copy);
+  body.replaceChildren(full, tools);
+}
+
 // A secret is sent with what it is called: that label is all anyone is shown.
 function showSecretFields() {
   const secret = $("secret").checked;
@@ -267,8 +423,7 @@ function showSecretFields() {
   $("secret-note").hidden = !secret;
 }
 
-// The form, in a window of its own. The messages themselves -- received and
-// sent -- are the host's notices, so the view lists none.
+// The form, in a window of its own.
 function compose() {
   $("to").value = "";
   $("text").value = "";
@@ -301,21 +456,25 @@ async function send() {
   }
 }
 
-async function copyAddress() {
-  const text = (facts && facts.address) || "";
+// The text of *el* to the clipboard, *button* saying so for a moment.
+async function copyFrom(el, button, label) {
   try {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(el.textContent);
   } catch (error) {
-    // A sandboxed frame may have no clipboard: the address is selected instead.
+    // A sandboxed frame may have no clipboard: the text is selected instead.
     const range = document.createRange();
-    range.selectNodeContents($("address"));
+    range.selectNodeContents(el);
     const selection = getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
     if (!document.execCommand || !document.execCommand("copy")) return;
   }
-  $("copy").textContent = T.copied;
-  setTimeout(() => { $("copy").textContent = T.copy; }, 1500);
+  button.textContent = T.copied;
+  setTimeout(() => { button.textContent = label; }, 1500);
+}
+
+function copyAddress() {
+  return copyFrom($("address"), $("copy"), T.copy);
 }
 
 async function refresh() {
@@ -323,11 +482,14 @@ async function refresh() {
     showStatus(await api("status"));
   } catch (error) {
     $("address-note").textContent = T.failedLoad;
+    return;
   }
+  await refreshMessages();
 }
 
 $("switch").addEventListener("click", async () => {
   showStatus(await api("settings", {enabled: !(facts && facts.enabled)}));
+  await refreshMessages();
 });
 $("copy").addEventListener("click", copyAddress);
 $("write").addEventListener("click", compose);

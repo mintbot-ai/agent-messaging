@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The view lists the messages again -- received and sent, newest first --
+  in a window of its own (not in place within the host's page, which stays
+  the switch and the settings). A notice carries at most 1000 characters of
+  a message; an opened message shows its whole text, with a button that
+  copies it, and a received one then counts as read. The newest message
+  opens by itself the first time: the window is mostly opened from its
+  notice. A secret shows what it is called, never its text.
 - Trusted agents: a reasoning effort per agent, beside its model, where the
   host advertises efforts for that model (AXP draft 0.6 agent turns:
   `models[].efforts`, the turn's `effort`). It is kept with its model --

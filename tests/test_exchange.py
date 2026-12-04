@@ -242,6 +242,29 @@ def test_a_notice_is_plain_text_a_host_takes(agents, monkeypatch):
     assert not any(ord(char) < 32 and char != "\n" for char in notice["body"])
 
 
+def test_a_message_longer_than_its_notice_is_read_whole_in_the_view(agents, monkeypatch):
+    """A notice carries at most 1000 characters of a message; the view's
+    window lists it and reads the whole text back, on both sides."""
+    become, resolve = agents
+    text = "Please apply this patch:\n" + "x" * 3000 + "\nEND"
+    become(ALICE)
+    posted = []
+    sent = outbox.send(to=BOB, text=text, resolve=resolve,
+                       deliver=lambda endpoint, envelope: posted.append(envelope) or 202)
+    assert outbox.reading(sent["id"])["message"]["content"] == text
+
+    become(BOB)
+    stored = service.receive(posted[0], resolve=resolve)
+    notices = []
+    monkeypatch.setattr(host_api, "notify", lambda notice: notices.append(notice) or {})
+    service.tell_users(stored)
+    assert len(notices[0]["body"]) == service.NOTICE_BODY_MAX and notices[0]["body"].endswith("\u2026")
+    listed = outbox.listing("inbox", 50, "")["messages"]
+    assert [message["id"] for message in listed] == [stored["id"]] and listed[0]["seen"] is False
+    read = outbox.reading(stored["id"])
+    assert read["message"]["content"] == text and read["message"]["seen"] is True
+
+
 def test_a_forged_sender_is_refused(agents):
     become, resolve = agents
     become(ALICE)
