@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Trusted agents: a reasoning effort per agent, beside its model, where the
+  host advertises efforts for that model (AXP draft 0.6 agent turns:
+  `models[].efforts`, the turn's `effort`). It is kept with its model --
+  following the agent's own model there is none, and the view clears it
+  when the model changes -- and handed over with the turn. An effort the
+  host refuses (`unknown_effort`) is left to the host and the turn handed
+  over again with its model; a model gone takes its effort along.
 - Secrets: a message may be sent as a secret (`send --secret "<what it is>"`,
   a tick in the view's form) for a password, a key or other private value.
   Its label is all a person is shown, on both sides: notices, lists, the

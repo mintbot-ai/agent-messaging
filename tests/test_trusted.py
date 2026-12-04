@@ -18,7 +18,9 @@ import trusted  # noqa: E402
 
 from test_exchange import ALICE, BOB, agents  # noqa: E402,F401 -- fixture
 
-MODELS = [{"id": "proxy:large", "title": "Large"}, {"id": "local:small", "title": "Small"}]
+# The host advertises efforts for a model a turn can be given one on.
+EFFORTS = [{"id": "low", "title": "Low"}, {"id": "high", "title": "High"}]
+MODELS = [{"id": "proxy:large", "title": "Large"}, {"id": "local:small", "title": "Small", "efforts": EFFORTS}]
 PROJECTS = [{"id": "main", "title": "General"}, {"id": "7f3a", "title": "Shop"}]
 
 
@@ -87,13 +89,17 @@ def test_the_list_keeps_an_address_as_senders_are_known_and_the_hosts_own_choice
         {"address": "did:web:" + ALICE.upper(), "model": "local:small", "project": "7f3a"},
         {"address": "https://carol.example/ext/agent-messaging/didcomm"},
         {"address": ALICE}])
-    assert kept == [{"address": ALICE, "model": "local:small", "project": "7f3a"},
-                    {"address": "carol.example:ext:agent-messaging:didcomm", "model": None, "project": None}]
+    assert kept == [{"address": ALICE, "model": "local:small", "effort": None, "project": "7f3a"},
+                    {"address": "carol.example:ext:agent-messaging:didcomm", "model": None, "effort": None,
+                     "project": None}]
     for entries, reason in [
         ([{"address": "not an address"}], "bad_address"),
         ([{"address": BOB}], "self"),
         ([{"address": ALICE, "model": "proxy:gone"}], "unknown_model"),
         ([{"address": ALICE, "project": "elsewhere"}], "unknown_project"),
+        ([{"address": ALICE, "model": "local:small", "effort": "max"}], "unknown_effort"),
+        ([{"address": ALICE, "model": "proxy:large", "effort": "low"}], "unknown_effort"),
+        ([{"address": ALICE, "model": "local:small", "effort": 3}], "bad_choice"),
         ([{"address": f"a{n}.example"} for n in range(51)], "too_many"),
         ("everyone", "bad_list"),
     ]:
@@ -105,6 +111,41 @@ def test_the_list_keeps_an_address_as_senders_are_known_and_the_hosts_own_choice
     identity.remember_host({**identity.host_facts(), "models": MODELS[:1]})
     assert trusted.set_agents(kept)[0]["model"] == "local:small"
     assert trusted.set_agents([]) == []
+
+
+def test_an_effort_goes_with_the_model_the_host_offers_it_for(bob):
+    kept = trusted.set_agents([{"address": ALICE, "model": "local:small", "effort": "high"},
+                               {"address": "carol.example", "effort": "high"}])
+    # Following the agent's own model there is no effort to keep.
+    assert [(entry["model"], entry["effort"]) for entry in kept] == [("local:small", "high"), (None, None)]
+    # One the host stopped offering may stay as it was, with its model; a new one may not be made.
+    identity.remember_host({**identity.host_facts(), "models": [dict(MODELS[1], efforts=EFFORTS[:1])]})
+    assert trusted.set_agents(kept)[0]["effort"] == "high"
+    with pytest.raises(trusted.NotTrusted) as refused:
+        trusted.set_agents([{"address": ALICE, "model": "local:small", "effort": "medium"}])
+    assert refused.value.reason == "unknown_effort"
+
+
+def test_the_turn_names_the_effort_and_a_lost_one_is_left_to_the_host(bob):
+    trusted.set_agents([{"address": ALICE, "model": "local:small", "effort": "high", "project": "7f3a"}])
+    bob.write("Think hard: is the build green?")
+    bob.refuse = [host_api.HostRefused(400, "unknown_effort")]
+    assert _step() is True
+    turn, = bob.turns
+    # Only the effort is gone: the model and the project still hold.
+    assert "effort" not in turn and (turn["model"], turn["project"]) == ("local:small", "7f3a")
+    bob.status["t-1"] = {"status": "done", "reply": "NO_REPLY"}
+    _step()
+    bob.write("And now?")
+    _step()
+    assert bob.turns[1]["effort"] == "high"
+    # The host stopped offering it: the next turn names none.
+    identity.remember_host({**identity.host_facts(), "models": [dict(MODELS[1], efforts=EFFORTS[:1])]})
+    bob.status["t-2"] = {"status": "done", "reply": "NO_REPLY"}
+    _step()
+    bob.write("Once more?")
+    _step()
+    assert "effort" not in bob.turns[2] and bob.turns[2]["model"] == "local:small"
 
 
 def test_a_host_name_alone_is_the_agent_at_this_agents_own_path(bob):
@@ -257,7 +298,7 @@ def test_a_busy_conversation_makes_the_message_wait_and_a_lost_choice_is_left_to
     bob.refuse = [host_api.HostRefused(400, "unknown_model")]
     assert _step() is True
     turn, = bob.turns
-    assert "model" not in turn
+    assert "model" not in turn and "effort" not in turn
 
 
 def test_an_uncertain_hand_over_is_never_repeated_and_the_users_are_told(bob):
@@ -300,7 +341,8 @@ def test_the_view_sets_the_list_and_says_why_not(bob, monkeypatch):
         return panel.respond("POST", "settings", "", json.dumps(body).encode(), status=service.status,
                              choose=service.set_channels)
     code, answer = post({"trusted": [{"address": ALICE, "project": "7f3a"}]})
-    assert code == 200 and answer["trusted"]["agents"] == [{"address": ALICE, "model": None, "project": "7f3a"}]
+    assert code == 200 and answer["trusted"]["agents"] == [
+        {"address": ALICE, "model": None, "effort": None, "project": "7f3a"}]
     code, answer = post({"trusted": [{"address": BOB}]})
     assert code == 400 and answer["reason"] == "self" and answer["ok"] is False
 

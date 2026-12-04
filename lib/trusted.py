@@ -21,9 +21,10 @@ Two agents that answer each other never stop by themselves, so:
   * a thread gets :data:`AUTO_TURNS_MAX` automatic turns. Past that its
     messages are announced to the users and wait for a person.
 
-Per agent the user may pick the model and the project the turn runs in,
-among those the host offers; the ids are the host's own and mean nothing
-here.
+Per agent the user may pick the model, its reasoning effort and the project
+the turn runs in, among those the host offers; the ids are the host's own
+and mean nothing here. An effort goes with its model: the host advertises
+it per model, and following the agent's own model there is none.
 """
 from __future__ import annotations
 
@@ -77,14 +78,14 @@ def _file() -> Path:
 
 def agents() -> list[dict[str, Any]]:
     """The trusted agents, in the order they were added: ``{address, model,
-    project}``, the last two None while the host is left to choose."""
+    effort, project}``, the last three None while the host is left to choose."""
     kept = store._read_json(_file()).get("agents")  # noqa: SLF001
     out = []
     for entry in kept if isinstance(kept, list) else []:
         if isinstance(entry, dict) and isinstance(entry.get("address"), str):
             out.append({"address": entry["address"],
-                        "model": entry["model"] if isinstance(entry.get("model"), str) else None,
-                        "project": entry["project"] if isinstance(entry.get("project"), str) else None})
+                        **{field: entry[field] if isinstance(entry.get(field), str) else None
+                           for field in ("model", "effort", "project")}})
     return out
 
 
@@ -97,10 +98,31 @@ def available() -> bool:
     return identity.host_facts().get("agent_turns") is True
 
 
-def _offered(kind: str) -> list[dict[str, str]]:
-    rows = identity.host_facts().get(kind)
+def _entries(rows: object) -> list[dict[str, Any]]:
+    """The ``{id, title}`` entries of a list the host advertises."""
     return [{"id": row["id"], "title": str(row.get("title") or row["id"])}
             for row in rows if isinstance(row, dict) and isinstance(row.get("id"), str)] if isinstance(rows, list) else []
+
+
+def _offered(kind: str) -> list[dict[str, Any]]:
+    """What the host lets a turn run in; a model with the efforts a turn on
+    it can be given (``efforts``, weakest first), where it says."""
+    rows = identity.host_facts().get(kind)
+    out = []
+    for row in rows if isinstance(rows, list) else []:
+        if not (isinstance(row, dict) and isinstance(row.get("id"), str)):
+            continue
+        entry = {"id": row["id"], "title": str(row.get("title") or row["id"])}
+        efforts = _entries(row.get("efforts")) if kind == "models" else []
+        if efforts:
+            entry["efforts"] = efforts
+        out.append(entry)
+    return out
+
+
+def _efforts_of(model: str | None) -> set[str]:
+    """The effort ids the host offers for *model* now."""
+    return {effort["id"] for row in _offered("models") if row["id"] == model for effort in row.get("efforts", ())}
 
 
 def described() -> dict[str, Any]:
@@ -118,6 +140,19 @@ def _choice(entry: dict, field: str, offered: list[dict[str, str]], known: dict 
     # A choice the host no longer offers may stay as it was; a new one may not be made.
     if value not in {row["id"] for row in offered} and (known or {}).get(field) != value:
         raise NotTrusted("unknown_" + field, f"this host offers no such {field}")
+    return value
+
+
+def _effort(entry: dict, model: str | None, known: dict | None) -> str | None:
+    """The effort *entry* names for *model*; none without a model."""
+    value = entry.get("effort")
+    if value in (None, "") or model is None:
+        return None
+    if not isinstance(value, str):
+        raise NotTrusted("bad_choice", "effort must be an id the host offers for the model, or null")
+    # As with a model: one the host no longer offers may stay as it was.
+    if value not in _efforts_of(model) and ((known or {}).get("model"), (known or {}).get("effort")) != (model, value):
+        raise NotTrusted("unknown_effort", "this host offers no such effort for that model")
     return value
 
 
@@ -139,7 +174,7 @@ def _address(given: object, own: str | None) -> str:
 
 
 def set_agents(entries: object) -> list[dict[str, Any]]:
-    """Replace the list with *entries* (``{address[, model, project]}`` each)
+    """Replace the list with *entries* (``{address[, model, effort, project]}`` each)
     and return it as kept. An address is taken in any form a message can be
     sent to and kept as the host name a sender is known by. :class:`NotTrusted`
     when the list is not one this agent can keep; nothing is changed then."""
@@ -162,8 +197,9 @@ def set_agents(entries: object) -> list[dict[str, Any]]:
             raise NotTrusted("self", "that is this agent's own address")
         if any(address == other["address"] for other in kept):
             continue
-        kept.append({"address": address,
-                     "model": _choice(entry, "model", models, before.get(address)),
+        model = _choice(entry, "model", models, before.get(address))
+        kept.append({"address": address, "model": model,
+                     "effort": _effort(entry, model, before.get(address)),
                      "project": _choice(entry, "project", projects, before.get(address))})
     store._write_private(_file(), {"agents": kept})  # noqa: SLF001
     return agents()
@@ -235,6 +271,25 @@ def _reply_text(reply: str) -> str:
     return raw[:REPLY_MAX_BYTES].decode(errors="ignore").rstrip() + "\u2026"
 
 
+# What the host's refusal of a choice takes off the turn before it is handed
+# over again: a model gone takes its effort along.
+_LEFT_TO_HOST = {"unknown_effort": ("effort",), "unknown_model": ("model", "effort", "project"),
+                 "unknown_project": ("model", "effort", "project")}
+
+
+def _start(turn: dict[str, Any]) -> dict:
+    """Hand *turn* over; a choice the host's list no longer has is left to
+    the host and the turn handed over without it."""
+    while True:
+        try:
+            return host_api.start_turn(turn)
+        except host_api.HostRefused as refusal:
+            dropped = set(_LEFT_TO_HOST.get(refusal.error or "", ())) & set(turn)
+            if not dropped:
+                raise
+            turn = {key: value for key, value in turn.items() if key not in dropped}
+
+
 def _hand_over(row: dict[str, Any], stamp: int, tell: Callable[[dict], None]) -> None:
     """Start the agent's turn on one waiting message, or say why not. A
     message that is not handed over is announced to the users instead."""
@@ -261,15 +316,10 @@ def _hand_over(row: dict[str, Any], stamp: int, tell: Callable[[dict], None]) ->
     for field, kind in (("model", "models"), ("project", "projects")):
         if entry[field] and entry[field] in {offered["id"] for offered in _offered(kind)}:
             turn[field] = entry[field]
+    if "model" in turn and entry["effort"] and entry["effort"] in _efforts_of(turn["model"]):
+        turn["effort"] = entry["effort"]
     try:
-        try:
-            answer = host_api.start_turn(turn)
-        except host_api.HostRefused as refusal:
-            if refusal.error not in ("unknown_model", "unknown_project"):
-                raise
-            # The host's list moved since it was last read.
-            answer = host_api.start_turn({key: value for key, value in turn.items()
-                                          if key not in ("model", "project")})
+        answer = _start(turn)
     except host_api.HostRefused as refusal:
         if refusal.status in (409, 429):
             # The thread's conversation is busy: this message waits its turn.

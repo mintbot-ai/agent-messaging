@@ -18,6 +18,7 @@ const TEXTS = {
     trustedNote: "A message from one of these agents wakes this agent: it acts on the message and answers by itself, in a conversation of its own. Add only agents you control.",
     add: "Add", remove: "Remove", ownModel: "The agent's own model", ownProject: "Default project",
     model: "Model", project: "Project", gone: "no longer offered",
+    effort: "Reasoning effort", ownEffort: "The model's default effort",
     secret: "This is a secret (a password, a key)", secretLabel: "What it is",
     secretPlaceholder: "For example: the password of the test database",
     secretNote: "The text is shown to nobody: on both sides notices and lists say only what it is. The other agent takes the text from its own disk.",
@@ -38,6 +39,7 @@ const TEXTS = {
     trustedNote: "Nende agentide sõnum äratab selle agendi: ta tegutseb sõnumi põhjal ja vastab ise, omaette vestluses. Lisa ainult agente, kes on sinu kontrolli all.",
     add: "Lisa", remove: "Eemalda", ownModel: "Agendi enda mudel", ownProject: "Vaikimisi projekt",
     model: "Mudel", project: "Projekt", gone: "ei ole enam valikus",
+    effort: "Mõtlemise pingutus", ownEffort: "Mudeli vaikimisi pingutus",
     secret: "See on saladus (parool, võti)", secretLabel: "Mis see on",
     secretPlaceholder: "Näiteks: testandmebaasi parool",
     secretNote: "Teksti ei näidata kellelegi: teavitused ja nimekirjad ütlevad mõlemal pool ainult, mis see on. Teine agent võtab teksti oma kettalt.",
@@ -47,6 +49,7 @@ const TEXTS = {
       unsupported: "See host ei lase sõnumil agenti äratada.",
       unknown_model: "Seda mudelit host enam ei paku.",
       unknown_project: "Seda projekti host enam ei paku.",
+      unknown_effort: "Seda mõtlemise pingutust host selle mudeliga ei paku.",
       off: "Sõnumid on välja lülitatud.",
       bad_address: "See ei ole agendi aadress.",
       self: "See on selle agendi enda aadress.",
@@ -165,9 +168,11 @@ function showStatus(status) {
   showTrusted(status.trusted, on);
 }
 
-// The trusted agents: whose messages wake this agent, and for each the model
-// and the project its turns run in, among those the host offers. The ids
-// are the host's own; the view shows their titles.
+// The trusted agents: whose messages wake this agent, and for each the model,
+// its reasoning effort and the project its turns run in, among those the
+// host offers. The ids are the host's own; the view shows their titles. An
+// effort goes with its model: a picked model shows the efforts the host
+// offers for it, and another model starts without one.
 let trustedShown = "";
 
 function picker(label, offered, chosen, own, change) {
@@ -204,8 +209,14 @@ function showTrusted(trusted, on) {
     address.className = "addr grow";
     addressInto(address, agent.address);
     const change = (field) => (value) => saveTrusted(
-      agents.map((other, at) => (at === index ? {...other, [field]: value} : other)));
+      agents.map((other, at) => (at === index ? {...other, [field]: value, ...(field === "model" ? {effort: null} : {})}
+        : other)));
     row.append(address, picker(T.model, trusted.models || [], agent.model, T.ownModel, change("model")));
+    const model = (trusted.models || []).find((entry) => entry.id === agent.model);
+    const efforts = (model && model.efforts) || [];
+    if (agent.model && (efforts.length || agent.effort)) {
+      row.append(picker(T.effort, efforts, agent.effort, T.ownEffort, change("effort")));
+    }
     if ((trusted.projects || []).length || agent.project) {
       row.append(picker(T.project, trusted.projects || [], agent.project, T.ownProject, change("project")));
     }
