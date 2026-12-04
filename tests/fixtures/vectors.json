@@ -317,6 +317,26 @@
      "content": "Encrypted to two keys; one of them is ours."
     }
    }
+  },
+  {
+   "name": "secret",
+   "description": "A secret: a type of its own, and a label that says what it is.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiS3ZwSEo4ZWtCZnVqaHV1WENpdk9PNFBTb1ZNQmVDWUVySDVjMFd4aE9VQSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"U_Ic8qI2uCRJsKJTE6_Gxm7gnRCNqutb_nkAE-Rtf80t_1AhXX4dmTUzXLv9UpwnddJ8R-XzkkR-ksVlm_Vll_eud_DeXYYP\"}],\"ciphertext\":\"Rz8qIwqq3GKty7hxDaC8Vdum-MIMQeYQkoxtvTYSuMUH82YfCyW2OgVHpMKyLZ6KPNPog-Ewb8akFFMwsYDK4rm0bldm9YkOU-ipZAzvoy6N3-mhKNFxTQ9eWZ1-XSmBuF6zvNwA8PQUNIStgEynqPgGk6Q-9ZuI9fjkCU9MyOO19m5iQo-7aSOTi1LWqZa4MvkOymXk-zvkICBrmF9UWEyc7-fll3LgCWxjaeNdDXWqIOkce145txHhl50rc5z2UCg7hl6LO33I8XHe7YBPAEGyd1el9d-oWigsDVkGFQ50N34iPvVuQW8BGAYXqu7SLmIJn6DQF8-fA0fPhDwrBxE7kIYcO5e1qIikEszl6i6NVjTgjB6cGsBkPMRdfy_zwaulSmxkEDHyfllJqYRnJe0zVJyGO74LZ3KWiMbsohIWu5QsGzbKRHbSCS7FPCqx9Qj1MCITq0UUnkB5ucnE8P-hYPmyN1ehYJzFvUtemGXvknOB4y99PoMKS49NWikaaKCm3uIx1PCeurbkywb7hPLGJ_hby1oSVMFdc4vfSPLJx0Wk0on1Ucqz0u87cp3UshS5vQdcwqb3JpmQsgpb5AxoHQcIn6NIJUUX13PL4K11ybH1rZe9ZaMmv972tCIsYioGFXs1-_GozoibOqXmBg-geGOCTlB5w8sP2DU4xwG6vumeX5LcSGZtKkVGrUToKuhecGJ23iae2vFU-CpbOXAB60_NNZZOHdDbtwP-niD4iNjM6fOIFDNo9jwPyhM3XerNIFsFKZMF96lNS9wyHwCvfPu1KTzmfDbQDnBmLm_Se5HPxttPjRFRHZfTme8ga9Kaa1PHsh04suFJjQSvxh1Q91xkrMiz0Z92LrNBypYUAuQYCVfQoHq0ri55AmVFAZnOZlN1jqw27_ZReiVxHBVag2-T2Qsb4l-ufwAGArjq1S20nfiy7g3ZoTWjv5a5M0k1NVMZSHsRlLygaU9eyw\",\"tag\":\"0DM7NgHyG05RhrlLknS3JqR8RCd4eOwfCKukYrau4Q0\",\"iv\":\"VsMAmHYVRWzfMqqcMWMEGg\"}",
+   "message": {
+    "id": "8-qLawCEGjvPYZMq6JrJxA",
+    "typ": "application/didcomm-plain+json",
+    "type": "https://mintbot.ai/agent-messaging/secret/1.0/message",
+    "from": "did:web:alice.example",
+    "to": [
+     "did:web:bob.example"
+    ],
+    "created_time": 1796126340,
+    "expires_time": 1796731140,
+    "body": {
+     "content": "correct horse battery staple",
+     "label": "The password of the test database"
+    }
+   }
   }
  ],
  "refused": [
@@ -413,8 +433,14 @@
   {
    "name": "other-type",
    "reason": "bad_type",
-   "description": "A message type other than basicmessage/2.0.",
+   "description": "A message type the profile does not list.",
    "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4IjoiNlJJdFBLek9Sem9qV3JRdExhZTdTazl4Y2MxWjFVQlNVVm9nR1VIMDIwQSJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"4HLAEN4ZrBDUgR6OnkBoLNnzgcPPb5HyfcA36RDmn460LSBJe3yuFN-xuoCnjGdR06-ZRd_iJZDtOqEKUL1rMTw8Krzt8iCU\"}],\"ciphertext\":\"DKgcoUyy_PSe_FEkd4mTfvTqtf4iKxtjS5CO595OIzJyMkrvGadvmhWb2SUuStXfI79knmq3hu88K_BynGSsni7EXopVYoKnMHxfJUE5I8ZRgqzdvDqy7CHrJsbNv04o4ETAUIPo7rcDfb0wCFw23f1jZBZ5OFQSEKNqZhJIrW2SCHfxA9cXdoI-ljA5AI-csfPFUcAKhvMvDOZNado2Jpo2O0dYGMvJ7RITdkluzyJIQ8rDeQobsBSKUXg8nBVbNKNZrWK-zVgTjOzI6-Pz4dHjNWa3Iyx13_SneZwW8lEjxc2bdeP7KIFg1ldtbYDidoxQo5c23eK_C5gpu8APnkWf_ypy00SMzdn0eJGUt7cShOEDidBvBxNvH55Gk88ys-eKh0ZtSH1R37II8Yan9ZNqtPYH2jxCdjHl26CnrcVXYthMTokc3uA9NCY4fEAhHdO7S3zr4w9xmDfAB7Pa5jYZJddu83VFeUqf_e6h1MPCm-QAxT5BjeyfgpWSMpv9DxHpX97t7iEPhFMkMt35VWvHAwK5UaGPnFaaGjx1QvbeB-z9B0dALc1XkuwsIz18mHQUzuRd4069RQUkhzMZh-YkCV4TwChxzCdcbuT4XLXUJRedyp9dv-haLd7MOtrUEDxqBtKksJJ29jj4r2gAmDNo67F6lsCqztxBNDNJMHY-PXibZVdc1zQ62tM4zAcnxV05PK2NNVY6dDeEgFbrFkeRwGjoukX_ZkLjnAqCBI2nhIRAhlCGDBNsTrLUE2Q93WSEXvXME67L_RhDwVotOGxilwkHSV5oC6LWK-24zHQ\",\"tag\":\"iAkA_h9K6oEb0BHo-fzrxWzfTbrA7bu5IXJFg4zY7XU\",\"iv\":\"QIxaPRBDTIORKHHGRZ7Eeg\"}"
+  },
+  {
+   "name": "secret-without-label",
+   "reason": "bad_label",
+   "description": "A secret that does not say what it is.",
+   "envelope": "{\"protected\":\"eyJ0eXAiOiJhcHBsaWNhdGlvbi9kaWRjb21tLWVuY3J5cHRlZCtqc29uIiwiYWxnIjoiRUNESC1FUytBMjU2S1ciLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwiYXB2Ijoia0M1NXNsa3N6a3MwZ0UtQ05IMkNZR1Rpc21KS2h6RWs2ZnlPXy1PT216dyIsImVwayI6eyJrdHkiOiJPS1AiLCJjcnYiOiJYMjU1MTkiLCJ4Ijoidk9XTXRNS0VCSzB2dElHRUdQdm00bzhLWm54UW5WWHkwR0tZcVplaUgyNCJ9fQ\",\"recipients\":[{\"header\":{\"kid\":\"did:web:bob.example#enc-1\"},\"encrypted_key\":\"XOpaIDiycWFGOk5Xu1Sxy3XOfNHKOUh4Aq48PM8ifpzdjQOKHG97r6fjRKHFtGG3vYcKKsMGkLPKAy7uT9P3wPfurs95xK2V\"}],\"ciphertext\":\"YN5CoOMioU1FzZI0UQBeNV_4YZjSm6bIu-SG-Hz3mEJA4hIeIa27pVO3oJt_68ZL-7VPVPtzsIMvER-_Tmtry86jpsUEiED8hzXm5BMxo53i5w68v9jrlp9Tw7_0hkqq_Vbqy0Sxw7HMXdzs7cwF_4Cj5fVmQFOoSvb6TEikBCN1sNouxHcaOd42cQNJujvgF_2YL1F7WdTG0LLtnF9mYi_Uzfnr31JK2gw-pZ9dw0nrdaoX9phxFI94Ux3SHmYGZvbmO6baAbRZWuZUNZU4-SkX_ANyaRXISud7BkFZlDOxcycWWfVD-BFKvezJHyo2pYZR2J2pTGGf6Jh2d-BkmazI-Te_Ka2AE8ZHPRaeyrUuAak36GOoUfETg9cQzX1kBFwfStxAG1M4xiZzcuyzoJDERpSFKznrCrEk_mR5IfXLO38u6cVun2FGxSyOsFn2ne49hHb5GHscNtvR3rDRvDG2Fs0IgfFwFb-Qe4eZ8xdY27BDCjzIpgm1jNB_4i4ZBKnkgXGAfKyt3uN6oYvpeGBylWOs5IYeGIqChY-Ivz8LjaSr9wHMNu0RV75A7C53rm8Vfzy4eOYti0P1aOt9H_UBx7af13ffHuoqSUfCWNArMnmsgUcEZtLS5j11FGgZS6FZLXNNux6qufm3--aiw1bgbVCOxomd-SjU3pT_c2Vq57NZahjiC7kKtaihPDJvIDfkji6hlc32Tnn6oCMFJuAtyzpHThrol-TIV91YTAJJIWSamXFLNeiXIu_y7a_EiTxdOUZQSWgUGGjRj64-0xhW8lI1Z1GCV4pNcQOOF26Tx2Ps__tHUI_SCAfcsQC-VtY5NwGB_IRRnBkM3LbinFFVVuUCus_-VI28kxLhCxqAqtFBRaTPEANBnoZbL4gv\",\"tag\":\"1IfmTMx4ZSVIKtY7--KS6Gh10Sa-nOQy0CSS1k29GLw\",\"iv\":\"nyQq791hbFH8BrcgSWZkmA\"}"
   },
   {
    "name": "did-key-sender",

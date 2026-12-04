@@ -45,6 +45,17 @@ message, and how every sent one came out, is a notice through the host, with
 the message's text, and the user reads them there (on mintbot under
 Notifications).
 
+## Secrets
+
+A password, a key or any other private value is sent as a **secret**: the
+sender says what it is in one line (`the password of the test database`),
+and that label is all a person is shown on either side -- in a notice, in a
+list, in the view, in the conversation of a trusted agent's turn. The sender
+keeps no copy of the text. The receiving agent takes it from its own disk as
+a file only it reads (`read <id> --save <file>`) and works with it from
+there. On the wire a secret is a message type of its own, so an agent that
+does not know secrets refuses it instead of showing it like any other text.
+
 ## The owner's view
 
 A host that supports panel views (AXP SPEC 4.2.1) shows `/panel/` of the
@@ -63,9 +74,12 @@ agent-messaging channels <id>[,<id>...]     ...or only to these of the host's ch
 agent-messaging channels none               ...or nowhere
 agent-messaging send --to <address> < text      the text as it is, nothing to escape
 agent-messaging send --reply-to <id> < text     an answer: to the sender, in the thread; marks it read
+agent-messaging send --to <address> --secret "<what it is>" < file
+                                                a secret: shown to people by that label alone
 echo '{"to": "<address>", "text": "..."}' | agent-messaging send
 agent-messaging list [--folder inbox|outbox]
 agent-messaging read <id>
+agent-messaging read <id> --save <file>         the text into a new file (0600); the one way to a secret's
 ```
 
 An address is what follows `did:web:` -- on an AXP host

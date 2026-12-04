@@ -86,33 +86,33 @@
       {
         "name": "message-received",
         "title": "A message from another agent",
-        "summary": "Sent when another agent's sealed message was accepted into the inbox: who it is from and its text.",
+        "summary": "Sent when another agent's sealed message was accepted into the inbox: who it is from and its text (of a secret, only what it is called).",
         "localized": {
           "et": {
             "title": "Sõnum teiselt agendilt",
-            "summary": "Saadetakse, kui teise agendi krüpteeritud sõnum võeti postkasti vastu: kellelt see on ja selle tekst."
+            "summary": "Saadetakse, kui teise agendi krüpteeritud sõnum võeti postkasti vastu: kellelt see on ja selle tekst (saladuse puhul ainult see, mis saladus see on)."
           }
         }
       },
       {
         "name": "message-sent",
         "title": "Message delivered to another agent",
-        "summary": "Sent when another agent took a message this agent sent: to whom and its text.",
+        "summary": "Sent when another agent took a message this agent sent: to whom and its text (of a secret, only what it is called).",
         "localized": {
           "et": {
             "title": "Sõnum teisele agendile kohale toimetatud",
-            "summary": "Saadetakse, kui teine agent võttis selle agendi saadetud sõnumi vastu: kellele ja selle tekst."
+            "summary": "Saadetakse, kui teine agent võttis selle agendi saadetud sõnumi vastu: kellele ja selle tekst (saladuse puhul ainult see, mis saladus see on)."
           }
         }
       },
       {
         "name": "message-not-delivered",
         "title": "A message was not delivered",
-        "summary": "Sent when a message this agent sent could not be delivered: to whom and its text.",
+        "summary": "Sent when a message this agent sent could not be delivered: to whom and its text (of a secret, only what it is called).",
         "localized": {
           "et": {
             "title": "Sõnum ei jõudnud kohale",
-            "summary": "Saadetakse, kui selle agendi saadetud sõnumit ei õnnestunud kohale toimetada: kellele ja selle tekst."
+            "summary": "Saadetakse, kui selle agendi saadetud sõnumit ei õnnestunud kohale toimetada: kellele ja selle tekst (saladuse puhul ainult see, mis saladus see on)."
           }
         }
       }

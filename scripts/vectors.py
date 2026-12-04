@@ -186,6 +186,11 @@ def build() -> dict[str, Any]:
     accept("two-recipients", "Another recipient entry is none of our business.", body,
            jwe(jws(_json(body), alice), bob, other_kids=(carol.encryption_kid,)))
 
+    body = message(alice, bob, "correct horse battery staple", type=am.SECRET_TYPE,
+                   body={"content": "correct horse battery staple", "label": "The password of the test database"})
+    accept("secret", "A secret: a type of its own, and a label that says what it is.", body,
+           jwe(jws(_json(body), alice), bob))
+
     good = message(alice, bob, "A message that would be fine.")
     signed = jws(_json(good), alice)
     refuse("not-json", "not_an_envelope", "The body is not JSON.", b"this is not an envelope")
@@ -217,7 +222,10 @@ def build() -> dict[str, Any]:
     refuse("not-addressed-to-us", "not_for_us", "`to` does not name the receiver.",
            jwe(jws(_json(other), alice), bob))
     other = message(alice, bob, "x", type="https://didcomm.org/trust-ping/2.0/ping")
-    refuse("other-type", "bad_type", "A message type other than basicmessage/2.0.",
+    refuse("other-type", "bad_type", "A message type the profile does not list.",
+           jwe(jws(_json(other), alice), bob))
+    other = message(alice, bob, "correct horse battery staple", type=am.SECRET_TYPE)
+    refuse("secret-without-label", "bad_label", "A secret that does not say what it is.",
            jwe(jws(_json(other), alice), bob))
     other = message(alice, bob, "x", **{"from": "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK"})
     refuse("did-key-sender", "bad_did", "The sender is not a did:web of a bare host.",

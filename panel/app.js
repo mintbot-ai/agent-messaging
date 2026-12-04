@@ -18,6 +18,9 @@ const TEXTS = {
     trustedNote: "A message from one of these agents wakes this agent: it acts on the message and answers by itself, in a conversation of its own. Add only agents you control.",
     add: "Add", remove: "Remove", ownModel: "The agent's own model", ownProject: "Default project",
     model: "Model", project: "Project", gone: "no longer offered",
+    secret: "This is a secret (a password, a key)", secretLabel: "What it is",
+    secretPlaceholder: "For example: the password of the test database",
+    secretNote: "The text is shown to nobody: on both sides notices and lists say only what it is. The other agent takes the text from its own disk.",
     reasons: {}
   },
   et: {
@@ -35,7 +38,11 @@ const TEXTS = {
     trustedNote: "Nende agentide sõnum äratab selle agendi: ta tegutseb sõnumi põhjal ja vastab ise, omaette vestluses. Lisa ainult agente, kes on sinu kontrolli all.",
     add: "Lisa", remove: "Eemalda", ownModel: "Agendi enda mudel", ownProject: "Vaikimisi projekt",
     model: "Mudel", project: "Projekt", gone: "ei ole enam valikus",
+    secret: "See on saladus (parool, võti)", secretLabel: "Mis see on",
+    secretPlaceholder: "Näiteks: testandmebaasi parool",
+    secretNote: "Teksti ei näidata kellelegi: teavitused ja nimekirjad ütlevad mõlemal pool ainult, mis see on. Teine agent võtab teksti oma kettalt.",
     reasons: {
+      bad_label: "Saladusel peab olema üherealine kirjeldus (kuni 120 märki), mis ütleb, mis see on.",
       too_many: "Nii palju usaldusagente ei saa lisada.",
       unsupported: "See host ei lase sõnumil agenti äratada.",
       unknown_model: "Seda mudelit host enam ei paku.",
@@ -84,6 +91,7 @@ if (HINTS.get("axp_embed") === "inline") {
 document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = T[el.dataset.t]; });
 $("to").placeholder = T.toPlaceholder;
 $("text").placeholder = T.text;
+$("secret-label").placeholder = T.secretPlaceholder;
 $("trusted-address").placeholder = T.toPlaceholder;
 
 let facts = null;
@@ -241,11 +249,21 @@ async function saveChannels() {
   showStatus(await api("settings", {channels: picked}));
 }
 
+// A secret is sent with what it is called: that label is all anyone is shown.
+function showSecretFields() {
+  const secret = $("secret").checked;
+  $("secret-field").hidden = !secret;
+  $("secret-note").hidden = !secret;
+}
+
 // The form, in a window of its own. The messages themselves -- received and
 // sent -- are the host's notices, so the view lists none.
 function compose() {
   $("to").value = "";
   $("text").value = "";
+  $("secret").checked = false;
+  $("secret-label").value = "";
+  showSecretFields();
   setNote($("send-note"), "muted", "");
   $("composer").showModal();
   $("to").focus();
@@ -254,7 +272,8 @@ function compose() {
 async function send() {
   $("send").disabled = true;
   try {
-    const answer = await api("send", {to: $("to").value, text: $("text").value});
+    const answer = await api("send", {to: $("to").value, text: $("text").value,
+      secret: $("secret").checked ? $("secret-label").value : null});
     if (!answer.ok) {
       setNote($("send-note"), "error", reasonWords(answer.reason, answer.error));
       return;
@@ -305,6 +324,7 @@ $("send").addEventListener("click", send);
 $("text").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) send();
 });
+$("secret").addEventListener("change", showSecretFields);
 $("cancel").addEventListener("click", () => $("composer").close());
 $("trusted-add").addEventListener("click", addTrusted);
 $("trusted-address").addEventListener("keydown", (event) => {

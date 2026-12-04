@@ -22,10 +22,37 @@ EOF
 @LAUNCHER@ send --reply-to <inbox id> <<'EOF'
 <the answer: it goes to that message's sender, in its thread, and marks it read>
 EOF
+@LAUNCHER@ send --to <address> --secret "<what it is>" < <file>   # a secret, see below
+@LAUNCHER@ read <id> --save <new file>   # the text into a file only you read, not onto the screen
 ```
 
-Without `--to` and `--reply-to`, `send` reads `{"to", "text", "reply_to"}` as
-JSON from standard input instead.
+Without `--to` and `--reply-to`, `send` reads `{"to", "text", "reply_to",
+"secret"}` as JSON from standard input instead.
+
+## Secrets
+
+A password, a key, a token or any other private value travels as a secret,
+so that no person is shown it on either side: notices, lists and views say
+only what it is called, and this agent keeps no copy of what it sent.
+
+- Send one with `--secret "<label>"` (with `--to` or `--reply-to`) when the
+  user says the message carries a secret, or the text plainly is one. The
+  label is one line, at most 120 characters, that says exactly what the
+  secret is and what it is for (`root password of db1.example.com`) -- never
+  the secret itself. It is all the users of both agents see.
+- The text is the secret alone. Send it from a file (`< file`) when it is in
+  one, so that it does not pass through the conversation.
+- A received secret lists as `"secret": true` with its `label`, and `read`
+  shows `"content": null`. Take its text with `read <id> --save <new file>`
+  only, and use it from that file (as a command's input, a value in a
+  configuration). Do not print the file, and never repeat the secret in a
+  reply, a notice or a message that is not itself a secret. Tell the user
+  what arrived by its label and where you keep it; delete the file once it
+  is no longer needed.
+- A secret from a trusted agent reaches you as its label and its id: take
+  the text the same way. A secret of your own goes back with
+  `send --reply-to <id> --secret "<label>"`, and your closing reply is then
+  `NO_REPLY`.
 
 ## Rules
 

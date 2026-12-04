@@ -56,8 +56,10 @@ NOTICE_NOT_DELIVERED = "message-not-delivered"
 # answer needs only the id of what it answers, both folders list the thread
 # and answering marks the received message read; ``address-forms`` -- a
 # recipient may also be written as a browser shows it (``host/``, ``http://``,
-# an ``https://`` address without its scheme).
-FEATURES = ("short-address", "replies", "trusted-agents", "address-forms")
+# an ``https://`` address without its scheme); ``secrets`` -- a message may be
+# sent as a secret: a person is shown its label alone, on both sides, and the
+# receiving agent takes its text as a file.
+FEATURES = ("short-address", "replies", "trusted-agents", "address-forms", "secrets")
 # What a notice may carry (AXP notifications: TITLE_MAX, BODY_MAX).
 NOTICE_TITLE_MAX, NOTICE_BODY_MAX = 120, 1000
 _CONTROL = re.compile("[\x00-\x09\x0b-\x1f\x7f]")
@@ -180,11 +182,12 @@ def _announce(kind: str, title: str, body: str, dedupe_key: str, *, now: float |
 
 
 def tell_users(stored: dict) -> None:
-    """A message was accepted: who it is from, and its text."""
-    kept = store.read(str(stored["id"])) or {}
+    """A message was accepted: who it is from, and its text -- of a secret,
+    only what its sender called it."""
+    kept = store.read(str(stored["id"])) or stored
     own = identity.host_facts().get("address")
     _announce(NOTICE_KIND, "\u2190 " + outbox.short_address(stored["from"], own),
-              kept.get("content") or stored.get("first_line") or "", str(stored["id"]))
+              outbox.shown_text(kept), str(stored["id"]))
 
 
 def accepted(stored: dict) -> None:
@@ -206,7 +209,7 @@ def announce_settled() -> int:
     own = identity.host_facts().get("address") if settled else None
     for sent in settled:
         kind = NOTICE_SENT if sent["state"] == store.DELIVERED else NOTICE_NOT_DELIVERED
-        _announce(kind, "\u2192 " + outbox.short_address(sent["to"], own), sent.get("content") or "",
+        _announce(kind, "\u2192 " + outbox.short_address(sent["to"], own), outbox.shown_text(sent),
                   "sent-" + str(sent["id"]))
     return len(settled)
 

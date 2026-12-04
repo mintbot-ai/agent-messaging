@@ -12,7 +12,10 @@ The API is small and plain JSON, below ``/panel/api/``:
     POST settings  {enabled, channels, trusted}
     GET  messages?folder=inbox|outbox&limit=&before=
     GET  message?id=                 one message; an inbox message is then read
-    POST send      {to, text, reply_to}
+    POST send      {to, text, reply_to, secret}
+
+A message sent with ``secret`` (what the secret is called) is shown by that
+label alone, here as everywhere: no answer of this API carries its text.
 
 Nothing here acts on a message: it is shown to a person, who may answer.
 ``trusted`` is the one list that changes that, and only this view sets it:
@@ -110,7 +113,8 @@ def _settings(body: dict, status: Callable[[], dict], choose: Callable[[str], di
 
 def _send(body: dict) -> Json:
     try:
-        sent = outbox.send(to=body.get("to"), text=body.get("text"), reply_to=body.get("reply_to") or "")
+        sent = outbox.send(to=body.get("to"), text=body.get("text"), reply_to=body.get("reply_to") or "",
+                           secret=body.get("secret"))
     except outbox.NotSent as refusal:
         return 200, outbox.refused(refusal.reason)
     return 200, {"ok": True, "message": sent}

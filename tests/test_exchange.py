@@ -1,6 +1,7 @@
 """Two agents exchange a sealed message; the receiver's users are told."""
 import io
 import json
+import os
 import sqlite3
 import sys
 import time
@@ -399,3 +400,74 @@ def test_the_command_line_sends_the_text_as_it_is(agents, monkeypatch, capsys):
     assert answer["to"] == ALICE and answer["thread_id"] == stored["thread_id"]
     assert outbox.main(["send"], stdin=io.StringIO("not json")) == 0
     assert json.loads(capsys.readouterr().out) == {"ok": False, "error": "the request must be a JSON object"}
+
+
+def test_a_secret_is_shown_to_nobody_and_taken_as_a_file(agents, monkeypatch, tmp_path, capsys):
+    """Its label is all a notice, a list or a reading carries, on both sides;
+    the sender keeps no copy, and the receiving agent takes the text as a
+    file only it reads."""
+    become, resolve = agents
+    secret, label = "correct horse battery staple", "The password of the test database"
+    notices, posted = [], []
+    monkeypatch.setattr(host_api, "notify", lambda notice: notices.append(notice) or {})
+    monkeypatch.setattr(peers, "resolve", resolve)
+    monkeypatch.setattr(peers, "deliver", lambda endpoint, envelope: posted.append(envelope) or 202)
+
+    def nowhere_but_the_text_itself():
+        shown = [outbox.listing(folder, 50, "") for folder in ("inbox", "outbox")]
+        shown += [outbox.reading(message["id"], mark_read=False) for folder in shown for message in folder["messages"]]
+        assert secret not in json.dumps(shown + notices)
+
+    become(ALICE)
+    assert outbox.main(["send", "--to", BOB, "--secret", " The password of\tthe test database "],
+                       stdin=io.StringIO(secret + "\n")) == 0
+    sent = json.loads(capsys.readouterr().out)["message"]
+    assert (sent["state"], sent["secret"], sent["label"], sent["first_line"]) == ("delivered", True, label, label)
+    assert outbox.reading(sent["id"])["message"]["content"] is None
+    assert service.announce_settled() == 1
+    nowhere_but_the_text_itself()
+    index = Path(os.environ["MINTBOT_AGENT_MESSAGING_DIR"]) / "index.sqlite"
+    assert secret.encode() not in index.read_bytes(), "the sender keeps what it was called, not the text"
+
+    become(BOB)
+    stored = service.receive(posted[0], resolve=resolve)
+    assert (stored["secret"], stored["label"], stored["first_line"]) == (True, label, label)
+    service.tell_users(stored)
+    assert [notice["body"] for notice in notices] == ["\U0001F512 " + label] * 2
+    nowhere_but_the_text_itself()
+    assert store.read(stored["id"])["seen"] is False
+
+    target = tmp_path / "database-password"
+    assert outbox.main(["read", stored["id"], "--save", str(target)]) == 0
+    saved = json.loads(capsys.readouterr().out)
+    assert saved["ok"] is True and saved["saved"] == str(target) and saved["message"]["label"] == label
+    assert secret not in json.dumps(saved)
+    assert target.read_text(encoding="utf-8") == secret and target.stat().st_mode & 0o777 == 0o600
+    assert store.read(stored["id"])["seen"] is True
+    assert outbox.saving(stored["id"], str(target))["ok"] is False, "a file that is there is never written over"
+    assert outbox.saving("a-missing", str(tmp_path / "other")) == {"ok": False, "error": "no such message"}
+
+
+@pytest.mark.parametrize("label", ["", "   ", "x" * 121, 7, True])
+def test_a_secret_needs_a_label_that_says_what_it_is(agents, label):
+    become, resolve = agents
+    become(ALICE)
+    with pytest.raises(outbox.NotSent) as refusal:
+        outbox.send(to=BOB, text="hunter2", secret=label, resolve=resolve, deliver=lambda *_: 202)
+    assert refusal.value.reason == "bad_label"
+    assert store.list_outbox() == []
+
+
+def test_an_index_from_before_secrets_holds_none(tmp_path, monkeypatch):
+    monkeypatch.setenv("MINTBOT_AGENT_MESSAGING_DIR", str(tmp_path))
+    conn = sqlite3.connect(tmp_path / "index.sqlite")
+    conn.executescript(
+        "CREATE TABLE inbox (id TEXT PRIMARY KEY, sender TEXT NOT NULL, signer_kid TEXT NOT NULL, "
+        "message_id TEXT NOT NULL, thread_id TEXT NOT NULL DEFAULT '', lang TEXT NOT NULL DEFAULT '', "
+        "content TEXT NOT NULL, created_time INTEGER NOT NULL, received_at INTEGER NOT NULL, "
+        "seen INTEGER NOT NULL DEFAULT 0);"
+        "INSERT INTO inbox (id, sender, signer_kid, message_id, content, created_time, received_at) "
+        "VALUES ('a1', 'bob.example', 'k', 'm1', 'old', 0, 0);")
+    conn.close()
+    kept = store.read("a1")
+    assert kept["secret"] is False and kept["content"] == "old" and kept["first_line"] == "old"

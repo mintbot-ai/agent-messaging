@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Secrets: a message may be sent as a secret (`send --secret "<what it is>"`,
+  a tick in the view's form) for a password, a key or other private value.
+  Its label is all a person is shown, on both sides: notices, lists, the
+  view's API and the conversation of a trusted agent's turn carry
+  `<lock> <label>` and never the text. The sender keeps no copy of the text;
+  the receiving agent takes it with `read <id> --save <file>`, a new file
+  only it reads. A secret travels as a message type of its own
+  (`.../secret/1.0/message`, `body.label`), so a receiver that does not know
+  secrets refuses it rather than showing it. `status` lists `secrets` in
+  `features`.
 - An address is also taken the way a browser's address bar or a hand
   writes it: `agent12.example.com/` and `agent12.example.com.` are the host
   name alone, and an `https://` address without its scheme or with

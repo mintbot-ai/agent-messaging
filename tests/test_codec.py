@@ -111,6 +111,7 @@ def test_the_vectors_cover_every_reason_the_codec_gives():
     ({"body": "text"}, "bad_body"),
     ({"thid": ""}, "bad_thid"),
     ({"lang": 5}, "bad_lang"),
+    ({"type": am.SECRET_TYPE}, "bad_label"),
 ])
 def test_a_malformed_member_makes_the_message_invalid(change, reason):
     message = dict(VECTORS["accepted"][0]["message"], **change)
@@ -193,6 +194,20 @@ def test_build_message_refuses_what_a_receiver_would():
         am.build_message(content="x", lifetime=am.MAX_LIFETIME_SECONDS + 1, **kwargs)
     with pytest.raises(am.MessageRefused, match="bad_did"):
         am.build_message(content="x", **{**kwargs, "sender": "did:web:a.example:"})
+
+
+def test_a_secret_is_a_message_of_its_own_type_that_says_what_it_is():
+    """A receiver that does not know the type refuses the message; under the
+    plain type it would show the text like any other."""
+    kwargs = dict(sender="did:web:a.example", recipient="did:web:b.example", content="hunter2", created_time=NOW)
+    message = am.build_message(secret_label="The database password", **kwargs)
+    assert message["type"] == am.SECRET_TYPE != am.MESSAGE_TYPE
+    assert message["body"] == {"content": "hunter2", "label": "The database password"}
+    assert am.secret_label(message) == "The database password"
+    assert am.secret_label(am.build_message(**kwargs)) is None
+    for label in ("", " padded ", "two\nlines", "x" * (am.MAX_LABEL_CHARS + 1), 7):
+        with pytest.raises(am.MessageRefused, match="bad_label"):
+            am.build_message(secret_label=label, **kwargs)
 
 
 # ---- addresses -------------------------------------------------------------------

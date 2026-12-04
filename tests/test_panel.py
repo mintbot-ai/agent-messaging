@@ -125,7 +125,7 @@ def test_status_carries_the_version_address_and_the_hosts_channels(view):
     assert facts["address"] == "alice.example:ext:agent-messaging:didcomm"
     assert facts["notices"]["channels"] == CHANNELS and facts["notices"]["chosen"] is None
     assert facts["announces"] == ["message-received", "message-sent", "message-not-delivered"]
-    assert facts["features"] == ["short-address", "replies", "trusted-agents", "address-forms"]
+    assert facts["features"] == ["short-address", "replies", "trusted-agents", "address-forms", "secrets"]
 
 
 def test_the_user_picks_among_the_hosts_channels(view):
@@ -155,11 +155,22 @@ def test_sending_lists_the_message_and_reads_it_back(view, monkeypatch):
     monkeypatch.setattr(outbox, "send", lambda **kw: seen.update(kw) or sent)
     status, answer = view("/panel/api/send", {"to": "bob.example", "text": "Thursday at ten?"})
     assert status == 200 and answer == {"ok": True, "message": sent}
-    assert seen == {"to": "bob.example", "text": "Thursday at ten?", "reply_to": ""}
+    assert seen == {"to": "bob.example", "text": "Thursday at ten?", "reply_to": "", "secret": None}
     assert view("/panel/api/messages?folder=inbox")[1]["messages"] == []
     assert view("/panel/api/messages?folder=outbox")[1]["messages"] == []
     assert view("/panel/api/messages?folder=elsewhere")[0] == 400
     assert view("/panel/api/message?id=a-missing")[1]["ok"] is False
+
+
+def test_the_form_sends_a_secret_with_what_it_is_called(view, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(outbox, "send", lambda **kw: seen.update(kw) or {"id": "s1"})
+    assert view("/panel/api/send", {"to": "bob.example", "text": "hunter2", "secret": "The database password"})[0] == 200
+    assert seen["secret"] == "The database password"
+    page = (ROOT / "panel" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "panel" / "app.js").read_text(encoding="utf-8")
+    assert 'id="secret"' in page and 'id="secret-label"' in page
+    assert 'secret: $("secret").checked ? $("secret-label").value : null' in script
 
 
 def test_unknown_routes_and_bad_bodies(view):

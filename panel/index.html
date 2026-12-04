@@ -64,6 +64,8 @@
   input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
   textarea { display: block; min-height: 160px; resize: none; }
   .note { min-height: 1.2em; margin: 0 0 10px; }
+  /* A secret: the tick, then what it is called and what that means. */
+  .check { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; cursor: pointer; }
   .end { justify-content: flex-end; }
   .error { color: var(--warn); }
   .ok { color: var(--muted); }
@@ -108,6 +110,9 @@
   <h3 data-t="write"></h3>
   <label class="field to"><span data-t="toLabel"></span><input class="mono" type="text" id="to" autocomplete="off" spellcheck="false"></label>
   <label class="field body"><span data-t="text"></span><textarea id="text"></textarea></label>
+  <label class="check"><input type="checkbox" id="secret"><span data-t="secret"></span></label>
+  <label class="field" id="secret-field" hidden><span data-t="secretLabel"></span><input type="text" id="secret-label" maxlength="120" autocomplete="off"></label>
+  <p class="note muted" id="secret-note" data-t="secretNote" hidden></p>
   <p class="note muted" id="send-note"></p>
   <div class="row end">
     <button id="cancel" data-t="cancel"></button>

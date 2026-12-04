@@ -53,11 +53,11 @@ def bob(agents, monkeypatch):  # noqa: F811
     become(BOB)
     identity.remember_host({**identity.host_facts(), "agent_turns": True, "models": MODELS, "projects": PROJECTS})
 
-    def write(text, reply_to=""):
+    def write(text, reply_to="", secret=None):
         """Alice's agent writes to Bob's; returns the message as Bob stored it."""
         become(ALICE)
         posted = []
-        real_send(to=BOB, text=text, reply_to=reply_to, resolve=resolve,
+        real_send(to=BOB, text=text, reply_to=reply_to, secret=secret, resolve=resolve,
                   deliver=lambda endpoint, envelope: posted.append(envelope) or 202)
         become(BOB)
         stored = service.receive(posted[0], resolve=resolve)
@@ -161,6 +161,20 @@ def test_a_trusted_agents_message_wakes_the_agent_and_its_answer_goes_back(bob):
     # Whoever reads the message sees how it came out.
     assert outbox.reading(stored["id"])["message"]["handoff"] == {
         "state": "answered", "reason": "", "reply_id": settled["reply_id"]}
+
+
+def test_a_trusted_agents_secret_is_handed_over_by_its_label_alone(bob):
+    """The turn stands in a conversation people read: the agent is told what
+    the secret is called and how to take its text from the disk."""
+    trusted.set_agents([{"address": ALICE}])
+    stored = bob.write("correct horse battery staple", secret="The password of the test database")
+    assert _step() is True
+    turn, = bob.turns
+    assert turn["text"] == "\U0001F512 The password of the test database"
+    assert f"read {stored['id']} --save" in turn["instructions"] and len(turn["instructions"]) <= 2000
+    assert "correct horse" not in json.dumps([turn, bob.notices])
+    # An ordinary message says nothing of secrets.
+    assert "--save" not in trusted.instructions(ALICE, 1)
 
 
 def test_the_thread_goes_on_in_one_conversation_and_counts_its_turns(bob):

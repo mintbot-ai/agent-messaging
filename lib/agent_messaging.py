@@ -43,6 +43,11 @@ from cryptography.hazmat.primitives.keywrap import (
 )
 
 MESSAGE_TYPE = "https://didcomm.org/basicmessage/2.0/message"
+# A secret (a password, a key): the same message under a type of its own, with
+# a label that says what it is. A receiver that does not know the type refuses
+# the message; under the plain type it would show the text like any other.
+SECRET_TYPE = "https://mintbot.ai/agent-messaging/secret/1.0/message"
+MESSAGE_TYPES = (MESSAGE_TYPE, SECRET_TYPE)
 PLAIN_TYP = "application/didcomm-plain+json"
 SIGNED_TYP = "application/didcomm-signed+json"
 ENCRYPTED_TYP = "application/didcomm-encrypted+json"
@@ -60,6 +65,7 @@ ENVELOPE_MEDIA_TYPE = ENCRYPTED_TYP
 MAX_DID_DOCUMENT_BYTES = 65536
 MAX_ENVELOPE_BYTES = 262144
 MAX_CONTENT_BYTES = 65536
+MAX_LABEL_CHARS = 120
 MAX_LIFETIME_SECONDS = 604800
 MAX_CLOCK_SKEW_SECONDS = 300
 
@@ -207,18 +213,22 @@ def key_fingerprint(raw_public_key: bytes) -> str:
 
 def build_message(*, sender: str, recipient: str, content: str, created_time: int,
                   message_id: str | None = None, lifetime: int = MAX_LIFETIME_SECONDS,
-                  thread_id: str | None = None, lang: str | None = None) -> dict[str, Any]:
-    """A ``basicmessage/2.0`` message between two profile DIDs."""
+                  thread_id: str | None = None, lang: str | None = None,
+                  secret_label: str | None = None) -> dict[str, Any]:
+    """A ``basicmessage/2.0`` message between two profile DIDs; with
+    *secret_label*, a secret that label says what is."""
     message: dict[str, Any] = {
         "id": message_id or b64u(os.urandom(16)),
         "typ": PLAIN_TYP,
-        "type": MESSAGE_TYPE,
+        "type": MESSAGE_TYPE if secret_label is None else SECRET_TYPE,
         "from": sender,
         "to": [recipient],
         "created_time": created_time,
         "expires_time": created_time + lifetime,
         "body": {"content": content},
     }
+    if secret_label is not None:
+        message["body"]["label"] = secret_label
     if thread_id is not None:
         message["thid"] = thread_id
     if lang is not None:
@@ -231,13 +241,25 @@ def _is_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _is_label(label: Any) -> bool:
+    """One line that says what a secret is: people are shown it in the secret's place."""
+    return (isinstance(label, str) and 1 <= len(label) <= MAX_LABEL_CHARS
+            and label == label.strip() and label.isprintable())
+
+
+def secret_label(message: Mapping[str, Any]) -> str | None:
+    """What its sender called the secret a valid *message* carries; None for
+    an ordinary message."""
+    return message["body"]["label"] if message.get("type") == SECRET_TYPE else None
+
+
 def validate_message(message: Mapping[str, Any]) -> None:
     """Section 4 of the profile; unknown members are ignored, as DIDComm asks."""
     if not isinstance(message.get("id"), str) or not _ID_RE.match(message["id"]):
         raise MessageRefused("bad_id")
     if message.get("typ", PLAIN_TYP) not in (PLAIN_TYP, PLAIN_TYP.split("/", 1)[1]):
         raise MessageRefused("bad_typ")
-    if message.get("type") != MESSAGE_TYPE:
+    if message.get("type") not in MESSAGE_TYPES:
         raise MessageRefused("bad_type")
     host_of_did(message.get("from"))
     recipients = message.get("to")
@@ -257,6 +279,8 @@ def validate_message(message: Mapping[str, Any]) -> None:
         raise MessageRefused("bad_body")
     if len(content.encode("utf-8", "surrogatepass")) > MAX_CONTENT_BYTES:
         raise MessageRefused("bad_body")
+    if message["type"] == SECRET_TYPE and not _is_label(body.get("label")):
+        raise MessageRefused("bad_label")
     for optional in ("thid", "lang"):
         value = message.get(optional)
         if value is not None and (not isinstance(value, str) or not 1 <= len(value) <= 128):

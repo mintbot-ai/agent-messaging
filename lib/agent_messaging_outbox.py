@@ -17,6 +17,12 @@ message once takes a retry as a repeat. An attempt ends in one of three:
 Sending needs the feature switched on: the recipient verifies the signature
 against the DID document this agent publishes only while it is on.
 
+A secret -- a password, a key -- is sent as one (``secret``, with a label that
+says what it is). Its text then reaches no person on either side: notices,
+lists and views show the label alone (:func:`shown_text`), the sender keeps
+no copy, and the receiving agent takes the text from its own disk as a file
+(:func:`saving`).
+
 A message is sent because a user of this agent asked for it: the agent
 (through the command line, as its skill tells it) or the form of the owner's
 view (panel.py). Nothing here sends on an arrival.
@@ -27,6 +33,7 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 import sys
 import time
 from typing import Any, Callable
@@ -56,6 +63,8 @@ REASONS = {
     "self": "that is this agent's own address",
     "bad_text": "the text must be between 1 character and 64 KiB",
     "bad_reply": "reply_to must be the id of a received message, and the recipient (if given) its sender",
+    "bad_label": f"a secret needs a label: one line of at most {agent_messaging.MAX_LABEL_CHARS} characters "
+                 "that says what the secret is, without the secret itself",
     "daily_limit": f"this agent has sent {DAILY_MAX} messages in the last 24 hours, its daily limit",
     "not_accepting": "this agent does not accept secure messages",
     "unreachable": "the recipient could not be reached",
@@ -76,6 +85,28 @@ class NotSent(Exception):
     def __init__(self, reason: str):
         super().__init__(REASONS[reason])
         self.reason = reason
+
+
+# What stands before a secret's label wherever a person is shown one.
+SECRET_MARK = "\U0001F512"
+
+
+def shown_text(message: dict[str, Any]) -> str:
+    """What a person is shown of *message* -- in a notice, in the conversation
+    of a hand-over: its text, or, of a secret, its label alone."""
+    if message.get("secret"):
+        return f"{SECRET_MARK} {message['label']}"
+    return str(message.get("content") or message.get("first_line") or "")
+
+
+def _label(secret: object) -> str | None:
+    """The label a message sent as a secret travels with; None for an
+    ordinary message."""
+    if secret is None:
+        return None
+    if not isinstance(secret, str):
+        raise NotSent("bad_label")
+    return " ".join(secret.split())
 
 
 def recipient_text(to: object) -> str:
@@ -182,7 +213,8 @@ def attempt(row: dict[str, Any], *, now: float | None = None,
 
 def send(*, to: object, text: object, reply_to: object = "", now: float | None = None,
          resolve: Callable[..., agent_messaging.PeerDocument] | None = None,
-         deliver: Callable[[str, bytes], int] | None = None, announce: bool = True) -> dict[str, Any]:
+         deliver: Callable[[str, bytes], int] | None = None, announce: bool = True,
+         secret: object = None) -> dict[str, Any]:
     """Seal *text* for the agent at *to*, queue it and make the first attempt.
 
     *to* is the agent's address, its host name alone (:func:`_recipient_dids`),
@@ -191,13 +223,16 @@ def send(*, to: object, text: object, reply_to: object = "", now: float | None =
     that message's sender (*to* may be left out), carries its thread, and the
     received message counts as read once the answer is on its way.
     ``announce=False`` for a message the users are not told the outcome of
-    (the agent's own answer to a trusted agent, trusted.py).
+    (the agent's own answer to a trusted agent, trusted.py). *secret* sends
+    the text as a secret and is what it is called: one line both sides show
+    in the text's place.
 
     Returns the message as the outbox lists it (``state`` says how the first
     attempt went). :class:`NotSent` when it was not accepted for sending."""
     stamp = time.time() if now is None else now
     if not store.enabled():
         raise NotSent("off")
+    label = _label(secret)
     original = None
     if str(reply_to or "").strip():
         original = store.read(str(reply_to).strip())
@@ -230,9 +265,9 @@ def send(*, to: object, text: object, reply_to: object = "", now: float | None =
         try:
             return agent_messaging.build_message(
                 sender=own, recipient=recipient_did, content=text,  # type: ignore[arg-type]
-                created_time=int(stamp), message_id=message_id, thread_id=thread_id)
-        except agent_messaging.MessageRefused:
-            raise NotSent("bad_text") from None
+                created_time=int(stamp), message_id=message_id, thread_id=thread_id, secret_label=label)
+        except agent_messaging.MessageRefused as refusal:
+            raise NotSent("bad_label" if refusal.reason == "bad_label" else "bad_text") from None
 
     message = build(candidates[0])   # the text is checked before anybody is asked
     recipient, peer, endpoint = _reachable(candidates, own, stamp, resolve)
@@ -297,6 +332,9 @@ def reading(message_id: str, mark_read: bool = True) -> dict[str, Any]:
     message = store.read(message_id)
     if message is None:
         return {"ok": False, "error": "no such message"}
+    if message["secret"]:
+        # On this agent's disk only: :func:`saving` hands it over as a file.
+        message["content"] = None
     if mark_read and not message["seen"]:
         store.set_seen(message_id)
         message["seen"] = True
@@ -308,14 +346,37 @@ def reading(message_id: str, mark_read: bool = True) -> dict[str, Any]:
     return {"ok": True, "folder": "inbox", "message": message}
 
 
+def saving(message_id: str, path: str) -> dict[str, Any]:
+    """Write a received message's text to a new file only this account reads
+    -- the one way a secret's text is taken -- and answer where the file is,
+    never what it says. The message then counts as read."""
+    if not store.enabled():
+        return refused("off")
+    message = store.read(message_id)
+    if message is None:
+        return {"ok": False, "error": "no such message"}
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return {"ok": False, "error": "that file exists already; name a new one"}
+    except OSError as exc:
+        return {"ok": False, "error": f"the file could not be written: {exc.strerror}"}
+    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+        handle.write(message.pop("content"))
+    store.set_seen(message_id)
+    return {"ok": True, "saved": os.path.abspath(path), "message": {**message, "seen": True}}
+
+
 def main(argv: list[str] | None = None, stdin=None) -> int:
     parser = argparse.ArgumentParser(prog="agent_messaging_outbox")
     commands = parser.add_subparsers(dest="command", required=True)
     send_parser = commands.add_parser(
         "send", help="send a message: with --to or --reply-to its text is standard input as it is; "
-                     "without them standard input is JSON {to, text, reply_to}")
+                     "without them standard input is JSON {to, text, reply_to, secret}")
     send_parser.add_argument("--to", default="", help="the agent's address, or its host name alone")
     send_parser.add_argument("--reply-to", default="", help="the id of the received message this answers")
+    send_parser.add_argument("--secret", metavar="LABEL", default=None,
+                             help="send the text as a secret: LABEL says what it is and is all a person is shown")
     list_parser = commands.add_parser("list")
     list_parser.add_argument("--folder", choices=("inbox", "outbox"), default="inbox")
     list_parser.add_argument("--limit", type=int, default=20)
@@ -323,18 +384,22 @@ def main(argv: list[str] | None = None, stdin=None) -> int:
     read_parser = commands.add_parser("read")
     read_parser.add_argument("message_id")
     read_parser.add_argument("--keep-unread", action="store_true")
+    read_parser.add_argument("--save", metavar="FILE", default="",
+                             help="write the text to a new file (mode 0600) instead of showing it")
     args = parser.parse_args(argv)
     if args.command == "list":
         result = listing(args.folder, args.limit, args.before)
     elif args.command == "read":
-        result = reading(args.message_id, not args.keep_unread)
+        result = (saving(args.message_id, args.save) if args.save
+                  else reading(args.message_id, not args.keep_unread))
     else:
         source = stdin or sys.stdin
         try:
             if args.to or args.reply_to:
                 # The text as it is: nothing in it to quote or escape. Only the
                 # line end a here-document adds after it is not part of it.
-                request = {"to": args.to, "text": source.read().rstrip(), "reply_to": args.reply_to}
+                request = {"to": args.to, "text": source.read().rstrip(), "reply_to": args.reply_to,
+                           "secret": args.secret}
             else:
                 request = json.loads(source.read())
             if not isinstance(request, dict):
@@ -343,7 +408,8 @@ def main(argv: list[str] | None = None, stdin=None) -> int:
             result = {"ok": False, "error": "the request must be a JSON object"}
         else:
             try:
-                sent = send(to=request.get("to"), text=request.get("text"), reply_to=request.get("reply_to"))
+                sent = send(to=request.get("to"), text=request.get("text"), reply_to=request.get("reply_to"),
+                            secret=request.get("secret"))
                 result = {"ok": True, "message": sent}
             except NotSent as refusal:
                 result = refused(refusal.reason)

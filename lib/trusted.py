@@ -193,8 +193,9 @@ def offer(stored: dict[str, Any], *, now: float | None = None) -> tuple[bool, bo
     return True, first
 
 
-def instructions(sender: str, number: int) -> str:
-    """The extension's own words to the agent about the exchange."""
+def instructions(sender: str, number: int, secret_id: str = "") -> str:
+    """The extension's own words to the agent about the exchange; *secret_id*
+    is the id of the handed-over message when that is a secret."""
     lines = [
         f"Your closing answer is sent to {sender} as a sealed message in this thread. Do not send it "
         f"yourself with the agent-messaging command, and start no new thread with {sender} unless the "
@@ -207,6 +208,14 @@ def instructions(sender: str, number: int) -> str:
     ]
     if number >= WIND_DOWN_FROM:
         lines.append("This thread is already long: wrap it up now unless real work remains.")
+    if secret_id:
+        lines.append(
+            "This message is a secret (a password, a key): you were handed only what its sender called "
+            f"it. Its text is on this agent's disk alone: `read {secret_id} --save <new file>` of the "
+            "agent-messaging command writes it to a file only you read. Use it from that file; never "
+            "print it, and never repeat it in your answer or anywhere else a person reads. A secret of "
+            f"your own goes back with `send --reply-to {secret_id} --secret <label>`, and your closing "
+            f"answer is then exactly {NO_REPLY}.")
     return "\n".join(lines)
 
 
@@ -245,7 +254,9 @@ def _hand_over(row: dict[str, Any], stamp: int, tell: Callable[[dict], None]) ->
     if number > AUTO_TURNS_MAX:
         return give_up(CAPPED, "thread_limit")
     turn = {"source": SOURCE, "thread": row["thread"], "from": row["sender"],
-            "text": _plain(message["content"], TEXT_MAX), "instructions": instructions(row["sender"], number)}
+            # The turn stands in a conversation people read: of a secret, its label alone.
+            "text": _plain(outbox.shown_text(message), TEXT_MAX),
+            "instructions": instructions(row["sender"], number, row["id"] if message["secret"] else "")}
     # A choice the host no longer offers is left to the host.
     for field, kind in (("model", "models"), ("project", "projects")):
         if entry[field] and entry[field] in {offered["id"] for offered in _offered(kind)}:

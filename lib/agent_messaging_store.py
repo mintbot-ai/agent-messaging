@@ -58,7 +58,8 @@ CREATE TABLE IF NOT EXISTS inbox (
     content      TEXT NOT NULL,
     created_time INTEGER NOT NULL,
     received_at  INTEGER NOT NULL,
-    seen         INTEGER NOT NULL DEFAULT 0
+    seen         INTEGER NOT NULL DEFAULT 0,
+    secret_label TEXT
 );
 CREATE INDEX IF NOT EXISTS inbox_received ON inbox (received_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS inbox_sender ON inbox (sender, received_at);
@@ -87,7 +88,8 @@ CREATE TABLE IF NOT EXISTS outbox (
     created_at      INTEGER NOT NULL,
     expires         INTEGER NOT NULL,
     delivered_at    INTEGER,
-    announced       INTEGER NOT NULL DEFAULT 1
+    announced       INTEGER NOT NULL DEFAULT 1,
+    secret_label    TEXT
 );
 CREATE INDEX IF NOT EXISTS outbox_created ON outbox (created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS outbox_due ON outbox (state, next_attempt_at);
@@ -289,13 +291,22 @@ def _db() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+# The columns an older index lacks. What v0.1.0 sent counts as told
+# (``announced``), so an update announces nothing old; no message from before
+# secrets is one (``secret_label``).
+_ADDED_COLUMNS = (
+    ("outbox", "announced", "INTEGER NOT NULL DEFAULT 1"),
+    ("inbox", "secret_label", "TEXT"),
+    ("outbox", "secret_label", "TEXT"),
+)
+
+
 def _migrate(conn: sqlite3.Connection) -> None:
-    """An index from v0.1.0 has no ``outbox.announced``: what it sent then
-    counts as told, so an update announces nothing old."""
-    columns = {row["name"] for row in conn.execute("PRAGMA table_info(outbox)")}
-    if "announced" not in columns:
+    for table, column, kind in _ADDED_COLUMNS:
+        if column in {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}:
+            continue
         try:
-            conn.execute("ALTER TABLE outbox ADD COLUMN announced INTEGER NOT NULL DEFAULT 1")
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
         except sqlite3.OperationalError:
             pass  # another connection added it first
 
@@ -304,9 +315,21 @@ def _migrate(conn: sqlite3.Connection) -> None:
 # (DIDComm: ``thid`` defaults to ``id``). Both folders list it so, and an
 # answer and what it answers share one ``thread_id`` on either side.
 
-def _summary(row: sqlite3.Row) -> dict[str, Any]:
+# A secret (a password, a key) is kept apart by its ``secret_label``: what its
+# sender called it. A list shows that label where it shows another message's
+# first line, and nothing that reaches a person shows a secret's text.
+
+def _shown(row: sqlite3.Row) -> dict[str, Any]:
+    """What a list shows of a message in place of a subject."""
+    label = row["secret_label"]
+    if label is not None:
+        return {"first_line": label, "secret": True, "label": label}
     first_line = next((line.strip() for line in row["content"].splitlines() if line.strip()), "")
-    return {"id": row["id"], "from": row["sender"], "first_line": first_line[:200],
+    return {"first_line": first_line[:200], "secret": False}
+
+
+def _summary(row: sqlite3.Row) -> dict[str, Any]:
+    return {"id": row["id"], "from": row["sender"], **_shown(row),
             "thread_id": row["thread_id"] or row["message_id"], "created_time": row["created_time"],
             "received_at": row["received_at"], "seen": bool(row["seen"])}
 
@@ -336,9 +359,10 @@ def accept(opened: agent_messaging.OpenedMessage, *, now: float | None = None) -
             row_id = "a" + secrets.token_hex(8)
             conn.execute(
                 "INSERT INTO inbox (id, sender, signer_kid, message_id, thread_id, lang, content, "
-                "created_time, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "created_time, received_at, secret_label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (row_id, sender, opened.signer_kid, message["id"], message.get("thid") or "",
-                 message.get("lang") or "", message["body"]["content"], message["created_time"], stamp))
+                 message.get("lang") or "", message["body"]["content"], message["created_time"], stamp,
+                 agent_messaging.secret_label(message)))
             conn.execute(
                 "DELETE FROM inbox WHERE id IN (SELECT id FROM inbox ORDER BY seen DESC, received_at ASC, "
                 "id ASC LIMIT MAX(0, (SELECT COUNT(*) FROM inbox) - ?))", (INBOX_MAX,))
@@ -369,6 +393,8 @@ def list_inbox(*, limit: int = 50, before: str | None = None) -> list[dict[str, 
 
 
 def read(message_id: str) -> dict[str, Any] | None:
+    """One received message with its text -- a secret's too: whoever shows a
+    message to a person leaves that out (``agent_messaging_outbox.reading``)."""
     with _db() as conn:
         row = conn.execute("SELECT * FROM inbox WHERE id = ?", (message_id,)).fetchone()
     if row is None:
@@ -433,8 +459,7 @@ QUEUED, DELIVERED, FAILED = "queued", "delivered", "failed"
 
 
 def _sent(row: sqlite3.Row) -> dict[str, Any]:
-    first_line = next((line.strip() for line in row["content"].splitlines() if line.strip()), "")
-    return {"id": row["id"], "to": row["recipient"], "first_line": first_line[:200],
+    return {"id": row["id"], "to": row["recipient"], **_shown(row),
             "thread_id": row["thread_id"] or row["message_id"], "created_at": row["created_at"],
             "state": row["state"],
             "reason": row["reason"], "attempts": row["attempts"], "delivered_at": row["delivered_at"]}
@@ -445,15 +470,19 @@ def queue(*, recipient: str, endpoint: str, message: dict[str, Any], envelope: b
     """Keep a sealed message until it is delivered or given up on. The sealed
     bytes are kept, so every attempt sends the same message: a receiver that
     took it once takes a retry as a repeat. ``announce=False`` for a message
-    whose outcome the users are not told about (:func:`claim_settled`)."""
+    whose outcome the users are not told about (:func:`claim_settled`).
+    A secret's text is not kept beside them: only what it was called."""
     stamp = int(time.time() if now is None else now)
     row_id = "s" + secrets.token_hex(8)
+    label = agent_messaging.secret_label(message)
+    content = message["body"]["content"] if label is None else ""
     with _db() as conn:
         conn.execute(
             "INSERT INTO outbox (id, recipient, endpoint, message_id, thread_id, content, envelope, state, "
-            "next_attempt_at, created_at, expires, announced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (row_id, recipient, endpoint, message["id"], message.get("thid") or "", message["body"]["content"],
-             envelope, QUEUED, stamp, stamp, agent_messaging.expiry_of(message), 0 if announce else 1))
+            "next_attempt_at, created_at, expires, announced, secret_label) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (row_id, recipient, endpoint, message["id"], message.get("thid") or "", content,
+             envelope, QUEUED, stamp, stamp, agent_messaging.expiry_of(message), 0 if announce else 1, label))
         conn.execute(
             "DELETE FROM outbox WHERE id IN (SELECT id FROM outbox WHERE state != ? ORDER BY created_at ASC, "
             "id ASC LIMIT MAX(0, (SELECT COUNT(*) FROM outbox) - ?))", (QUEUED, INBOX_MAX))
@@ -529,7 +558,10 @@ def list_outbox(*, limit: int = 50, before: str | None = None) -> list[dict[str,
 def read_sent(row_id: str) -> dict[str, Any] | None:
     with _db() as conn:
         row = conn.execute("SELECT * FROM outbox WHERE id = ?", (row_id,)).fetchone()
-    return {**_sent(row), "content": row["content"], "message_id": row["message_id"]} if row is not None else None
+    if row is None:
+        return None
+    content = row["content"] if row["secret_label"] is None else None
+    return {**_sent(row), "content": content, "message_id": row["message_id"]}
 
 
 def delete_sent(row_id: str) -> bool:
