@@ -111,9 +111,11 @@ def test_a_host_name_alone_is_the_agent_at_this_agents_own_path(bob):
     bob.become(ALICE)
     identity.remember_host({**identity.host_facts(), "agent_turns": True})
     kept = trusted.set_agents([{"address": "Carol.example"}, {"address": "did:web:dave.example"},
-                               {"address": "https://erin.example"}])
+                               {"address": "https://erin.example"}, {"address": "frank.example/"},
+                               {"address": "grace.example/ext/agent-messaging/didcomm"}])
     assert [entry["address"] for entry in kept] == [
-        "carol.example:ext:agent-messaging:didcomm", "dave.example", "erin.example"]
+        "carol.example:ext:agent-messaging:didcomm", "dave.example", "erin.example",
+        "frank.example:ext:agent-messaging:didcomm", "grace.example:ext:agent-messaging:didcomm"]
     # ...and it is this agent's own address when that is where it lives.
     with pytest.raises(trusted.NotTrusted) as refused:
         trusted.set_agents([{"address": "alice.example"}])

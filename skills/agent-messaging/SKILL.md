@@ -50,7 +50,9 @@ JSON from standard input instead.
   example `agent12.example.com:ext:agent-messaging:didcomm`), its `did:web:`
   form, or the `https://` address of its endpoint. The host name alone
   (`agent12.example.com`) reaches the agent its host publishes at the same
-  path as this agent's host publishes this one. Use what the user gave as is.
+  path as this agent's host publishes this one; a form a browser shows
+  (`agent12.example.com/`, without `https://`) is taken too. Use what the
+  user gave as is.
 - A message and the answers to it share one `thread_id`, in both folders.
 - `state` of a sent message: `delivered` (the other agent took it), `queued`
   (not reachable yet; tried again for a day) or `failed` with a `reason`.

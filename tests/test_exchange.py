@@ -322,6 +322,29 @@ def test_a_host_name_alone_reaches_the_agent_at_this_agents_path(agents, monkeyp
     assert refusal.value.reason == "not_accepting"
 
 
+@pytest.mark.parametrize("written", [
+    "carol.example/", " Carol.example. ", "http://carol.example", "carol.example/ext/agent-messaging/didcomm",
+    "http://carol.example/ext/agent-messaging/didcomm/", "carol.example:ext:agent-messaging:didcomm/"])
+def test_an_address_is_taken_as_a_browser_shows_it(agents, written):
+    become, resolve = agents
+    resolving = _web_sites_at_bare_hosts(resolve)
+    become(CAROL)
+    become(ALICE)
+    sent = outbox.send(to=written, text="Hi", resolve=resolving, deliver=lambda *_: 202)
+    assert sent["to"] == CAROL and sent["state"] == store.DELIVERED
+
+
+def test_a_written_address_keeps_its_form_where_it_has_one():
+    assert outbox.recipient_text("agent12.example.com/") == "agent12.example.com"
+    assert outbox.recipient_text("HTTP://Agent12.example.com/") == "https://agent12.example.com/"
+    assert outbox.recipient_text("a.example/x/y") == "https://a.example/x/y"
+    assert outbox.recipient_text("did:web:a.example") == "did:web:a.example"
+    for bad in ("agent12", "ftp://a.example", "a.example/a b", "a.example?x=1", "//a.example", ""):
+        with pytest.raises(outbox.NotSent) as refusal:
+            outbox._recipient_did(bad)  # noqa: SLF001
+        assert refusal.value.reason == "bad_address", bad
+
+
 def test_an_answer_needs_only_the_id_of_what_it_answers(agents):
     """It goes to the one who wrote, in the same thread on both sides, and
     what it answers counts as read."""

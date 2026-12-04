@@ -54,8 +54,10 @@ NOTICE_NOT_DELIVERED = "message-not-delivered"
 # ``short-address`` -- a host name alone reaches the agent at this agent's
 # path there, and notices name such an agent by its host; ``replies`` -- an
 # answer needs only the id of what it answers, both folders list the thread
-# and answering marks the received message read.
-FEATURES = ("short-address", "replies", "trusted-agents")
+# and answering marks the received message read; ``address-forms`` -- a
+# recipient may also be written as a browser shows it (``host/``, ``http://``,
+# an ``https://`` address without its scheme).
+FEATURES = ("short-address", "replies", "trusted-agents", "address-forms")
 # What a notice may carry (AXP notifications: TITLE_MAX, BODY_MAX).
 NOTICE_TITLE_MAX, NOTICE_BODY_MAX = 120, 1000
 _CONTROL = re.compile("[\x00-\x09\x0b-\x1f\x7f]")

@@ -78,8 +78,26 @@ class NotSent(Exception):
         self.reason = reason
 
 
-def _recipient_did(to: object) -> str:
+def recipient_text(to: object) -> str:
+    """What a user wrote as a recipient, in a form :func:`_recipient_did`
+    reads. An address is also taken the way a browser's address bar or a
+    hand writes it: a host name with a ``/`` or a ``.`` after it is that
+    host name alone, and an ``https://`` address without its scheme or with
+    ``http://`` is that ``https://`` address (a DID document is fetched over
+    https whatever was written)."""
     text = str(to or "").strip().lower()
+    if text.startswith("http://"):
+        return "https://" + text[len("http://"):]
+    if text.startswith(("https://", agent_messaging.DID_PREFIX)):
+        return text
+    host, _, path = text.partition("/")
+    if path.strip("/"):
+        return "https://" + text
+    return host if ":" in host else host.rstrip(".")
+
+
+def _recipient_did(to: object) -> str:
+    text = recipient_text(to)
     try:
         if text.startswith("https://"):
             return agent_messaging.did_for_host(agent_messaging.address_of_url(text.rstrip("/")))

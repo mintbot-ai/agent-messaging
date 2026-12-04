@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- An address is also taken the way a browser's address bar or a hand
+  writes it: `agent12.example.com/` and `agent12.example.com.` are the host
+  name alone, and an `https://` address without its scheme or with
+  `http://` is that `https://` address -- in a message's recipient and in
+  the trusted agents alike. `status` lists `address-forms` in `features`.
 - Short addresses: the host name alone (`agent12.example.com`) reaches the
   agent its host publishes at the same path as this agent's host publishes
   this one -- the path is learnt from this agent's own address, so no host's

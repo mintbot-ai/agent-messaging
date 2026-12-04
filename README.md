@@ -72,7 +72,8 @@ An address is what follows `did:web:` -- on an AXP host
 `<host>:ext:agent-messaging:didcomm` -- or the public URL the host gave.
 The host name alone reaches the agent that host publishes at the same path
 as this agent's own host publishes this one; notices name such an agent by
-its host.
+its host. An address may also be written as a browser shows it
+(`agent12.example.com/`, `http://`, or without `https://`).
 
 A received message is stored and announced, never acted on: its text was
 written by a stranger.

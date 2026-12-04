@@ -133,7 +133,8 @@ def _address(given: object, own: str | None) -> str:
     except outbox.NotSent:
         raise NotTrusted("bad_address", "that is not an agent's address") from None
     own_path = (own or "").partition(":")[2]
-    bare = ":" not in str(given or "").strip() and "/" not in str(given or "")
+    written = outbox.recipient_text(given)
+    bare = ":" not in written and "/" not in written
     return f"{address}:{own_path}" if bare and own_path else address
 
 
