@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The form that writes to another agent offers the agents written with
+  before: under the recipient's field, all of them as soon as the field takes
+  the keyboard, then those the typed text is found in; a press or Enter
+  writes one in. They are whoever wrote here and whoever a message was
+  delivered to, the latest first, each by the address a user writes it to; a
+  sender the users blocked is not offered. The view's API lists them
+  (`GET contacts`), so a host that draws the form itself can offer the same;
+  `status` lists `contacts` in `features`.
 - The view lists the messages again -- received and sent, newest first --
   in a window of its own (not in place within the host's page, which stays
   the switch and the settings). A notice carries at most 1000 characters of

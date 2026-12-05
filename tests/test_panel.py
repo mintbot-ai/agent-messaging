@@ -60,7 +60,7 @@ def view(tmp_path, monkeypatch):
     server.server_close()
 
 
-@pytest.mark.parametrize("path", ["/panel/", "/panel/api/status", "/panel/api/messages"])
+@pytest.mark.parametrize("path", ["/panel/", "/panel/api/status", "/panel/api/messages", "/panel/api/contacts"])
 @pytest.mark.parametrize("token", [None, "wrong"])
 def test_the_view_answers_nobody_without_the_token(view, path, token):
     assert view(path, token=token)[0] == 401
@@ -140,7 +140,8 @@ def test_status_carries_the_version_address_and_the_hosts_channels(view):
     assert facts["address"] == "alice.example:ext:agent-messaging:didcomm"
     assert facts["notices"]["channels"] == CHANNELS and facts["notices"]["chosen"] is None
     assert facts["announces"] == ["message-received", "message-sent", "message-not-delivered"]
-    assert facts["features"] == ["short-address", "replies", "trusted-agents", "address-forms", "secrets"]
+    assert facts["features"] == ["short-address", "replies", "trusted-agents", "address-forms", "secrets",
+                                 "contacts"]
 
 
 def test_the_user_picks_among_the_hosts_channels(view):
@@ -186,6 +187,26 @@ def test_the_form_sends_a_secret_with_what_it_is_called(view, monkeypatch):
     script = (ROOT / "panel" / "app.js").read_text(encoding="utf-8")
     assert 'id="secret"' in page and 'id="secret-label"' in page
     assert 'secret: $("secret").checked ? $("secret-label").value : null' in script
+
+
+def test_the_form_is_offered_the_agents_written_with(view, monkeypatch):
+    """Each by the address a user writes it to: the host name alone for an
+    agent at this agent's own path on its host. The view offers them under
+    the recipient's field as soon as it takes the keyboard."""
+    asked = []
+    known = [{"address": "bob.example:ext:agent-messaging:didcomm", "last_at": 20},
+             {"address": "carol.example", "last_at": 10}]
+    monkeypatch.setattr(store, "contacts", lambda limit: asked.append(limit) or known)
+    status, answer = view("/panel/api/contacts?limit=5")
+    assert status == 200 and asked == [5]
+    assert answer == {"ok": True, "contacts": [{"address": "bob.example", "last_at": 20},
+                                               {"address": "carol.example", "last_at": 10}]}
+    assert view("/panel/api/settings", {"enabled": False})[1]["enabled"] is False
+    assert view("/panel/api/contacts")[1]["reason"] == "off"
+    page = (ROOT / "panel" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "panel" / "app.js").read_text(encoding="utf-8")
+    assert 'id="contacts" class="options" role="listbox" hidden' in page
+    assert 'api("contacts")' in script and '$("to").addEventListener("focus", offerContacts)' in script
 
 
 def test_unknown_routes_and_bad_bodies(view):

@@ -101,6 +101,7 @@ $("to").placeholder = T.toPlaceholder;
 $("text").placeholder = T.text;
 $("secret-label").placeholder = T.secretPlaceholder;
 $("trusted-address").placeholder = T.toPlaceholder;
+$("contacts").setAttribute("aria-label", T.toLabel);
 
 let facts = null;
 
@@ -423,6 +424,84 @@ function showSecretFields() {
   $("secret-note").hidden = !secret;
 }
 
+// The agents this one has written with, offered under the recipient's field:
+// all of them when the field takes the keyboard, then those the typed text is
+// found in. A press or Enter writes one into the field.
+let contacts = [];
+let marked = -1;
+
+function markContact(index) {
+  const rows = [...$("contacts").children];
+  marked = index;
+  rows.forEach((row, at) => row.classList.toggle("marked", at === index));
+  if (index < 0) {
+    $("to").removeAttribute("aria-activedescendant");
+    return;
+  }
+  $("to").setAttribute("aria-activedescendant", rows[index].id);
+  rows[index].scrollIntoView({block: "nearest"});
+}
+
+function closeContacts() {
+  $("contacts").hidden = true;
+  $("to").setAttribute("aria-expanded", "false");
+  markContact(-1);
+}
+
+function pickContact(address) {
+  $("to").value = address;
+  closeContacts();
+}
+
+function offerContacts() {
+  const typed = $("to").value.trim().toLowerCase();
+  // An address that is written out already needs no offer.
+  const offered = contacts.filter((address) => address.includes(typed) && address !== typed);
+  const rows = offered.map((address, at) => {
+    const row = document.createElement("div");
+    row.className = "addr option";
+    row.id = "contact-" + at;
+    row.setAttribute("role", "option");
+    addressInto(row, address);
+    // The field keeps the keyboard: a press picks without a blur.
+    row.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      pickContact(address);
+    });
+    return row;
+  });
+  $("contacts").replaceChildren(...rows);
+  $("contacts").hidden = !rows.length;
+  $("to").setAttribute("aria-expanded", String(rows.length > 0));
+  markContact(-1);
+}
+
+// Asked anew each time the form opens; until the answer comes, and when none
+// does, the ones known from before are offered.
+async function loadContacts() {
+  try {
+    const answer = await api("contacts");
+    if (!answer.ok) return;
+    contacts = answer.contacts.map((contact) => contact.address);
+  } catch (error) {
+    return;
+  }
+  if (document.activeElement === $("to")) offerContacts();
+}
+
+function walkContacts(event) {
+  const count = $("contacts").hidden ? 0 : $("contacts").children.length;
+  if (!count) return;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const next = event.key === "ArrowDown" ? marked + 1 : (marked < 0 ? count : marked) - 1;
+    markContact((next + count) % count);
+  } else if (event.key === "Enter" && marked >= 0) {
+    event.preventDefault();
+    pickContact($("contacts").children[marked].textContent);
+  }
+}
+
 // The form, in a window of its own.
 function compose() {
   $("to").value = "";
@@ -433,6 +512,7 @@ function compose() {
   setNote($("send-note"), "muted", "");
   $("composer").showModal();
   $("to").focus();
+  loadContacts();
 }
 
 async function send() {
@@ -498,6 +578,16 @@ $("text").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) send();
 });
 $("secret").addEventListener("change", showSecretFields);
+$("to").addEventListener("focus", offerContacts);
+$("to").addEventListener("input", offerContacts);
+$("to").addEventListener("blur", closeContacts);
+$("to").addEventListener("keydown", walkContacts);
+// Escape closes the open list first, the window only after it.
+$("composer").addEventListener("cancel", (event) => {
+  if ($("contacts").hidden) return;
+  event.preventDefault();
+  closeContacts();
+});
 $("cancel").addEventListener("click", () => $("composer").close());
 $("trusted-add").addEventListener("click", addTrusted);
 $("trusted-address").addEventListener("keydown", (event) => {

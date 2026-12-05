@@ -494,3 +494,30 @@ def test_an_index_from_before_secrets_holds_none(tmp_path, monkeypatch):
     conn.close()
     kept = store.read("a1")
     assert kept["secret"] is False and kept["content"] == "old" and kept["first_line"] == "old"
+
+
+def test_the_contacts_are_the_agents_written_with_the_latest_first(agents):
+    """Whoever wrote here and whoever a message was delivered to, each once:
+    not an agent no message reached, nor a sender the users blocked."""
+    become, resolve = agents
+    carol, dave = "carol.example:ext:agent-messaging:didcomm", "dave.example"
+    posted = []
+
+    def deliver(endpoint, envelope):
+        posted.append(envelope)
+        return 202
+
+    become(dave)
+    become(carol)
+    outbox.send(to=ALICE, text="Hello from Carol", resolve=resolve, deliver=deliver)
+    become(ALICE)
+    start = int(time.time())
+    service.receive(posted[0], resolve=resolve, now=start)
+    outbox.send(to=BOB, text="Thursday at ten?", resolve=resolve, deliver=deliver, now=start + 10)
+    outbox.send(to=BOB, text="Bring the keys.", resolve=resolve, deliver=deliver, now=start + 20)
+    lost = outbox.send(to=dave, text="Are you there?", resolve=resolve, deliver=lambda *_: 404, now=start + 30)
+    assert lost["state"] == store.FAILED
+    assert store.contacts() == [{"address": BOB, "last_at": start + 20}, {"address": carol, "last_at": start}]
+    assert store.contacts(limit=1) == [{"address": BOB, "last_at": start + 20}]
+    store.block(carol)
+    assert [contact["address"] for contact in store.contacts()] == [BOB]

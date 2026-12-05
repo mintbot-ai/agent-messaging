@@ -576,6 +576,24 @@ def sent_since(since: float) -> int:
         return int(conn.execute("SELECT COUNT(*) FROM outbox WHERE created_at > ?", (int(since),)).fetchone()[0])
 
 
+# ---- the agents this one wrote with ----
+
+def contacts(*, limit: int = 50) -> list[dict[str, Any]]:
+    """The agents this agent exchanged messages with, the latest first: every
+    sender in the inbox and every recipient a message was delivered to, each
+    once, with the time of the newest message either way. A sender the users
+    blocked is not one."""
+    limit = max(1, min(int(limit), LIST_MAX))
+    with _db() as conn:
+        rows = conn.execute(
+            "SELECT address, MAX(at) AS last_at FROM ("
+            "SELECT sender AS address, received_at AS at FROM inbox "
+            "UNION ALL SELECT recipient, created_at FROM outbox WHERE state = ?) "
+            "WHERE address NOT IN (SELECT host FROM blocked) "
+            "GROUP BY address ORDER BY last_at DESC, address LIMIT ?", (DELIVERED, limit)).fetchall()
+    return [{"address": row["address"], "last_at": row["last_at"]} for row in rows]
+
+
 # ---- messages of trusted agents, handed to the agent (trusted.py) ----
 
 HANDOFF_PENDING, HANDOFF_RUNNING = "pending", "running"

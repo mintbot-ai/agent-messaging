@@ -58,8 +58,9 @@ NOTICE_NOT_DELIVERED = "message-not-delivered"
 # recipient may also be written as a browser shows it (``host/``, ``http://``,
 # an ``https://`` address without its scheme); ``secrets`` -- a message may be
 # sent as a secret: a person is shown its label alone, on both sides, and the
-# receiving agent takes its text as a file.
-FEATURES = ("short-address", "replies", "trusted-agents", "address-forms", "secrets")
+# receiving agent takes its text as a file; ``contacts`` -- the view's API
+# lists the agents written with, for a form to offer as the recipient.
+FEATURES = ("short-address", "replies", "trusted-agents", "address-forms", "secrets", "contacts")
 # What a notice may carry (AXP notifications: TITLE_MAX, BODY_MAX).
 NOTICE_TITLE_MAX, NOTICE_BODY_MAX = 120, 1000
 _CONTROL = re.compile("[\x00-\x09\x0b-\x1f\x7f]")

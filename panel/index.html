@@ -58,11 +58,18 @@
     background: Canvas; color: CanvasText; box-shadow: 0 12px 40px #0004; }
   dialog::backdrop { background: #0005; }
   .field { display: block; margin: 0 0 12px; }
-  .field > span { display: block; margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+  .field > span, .field > label { display: block; margin: 0 0 4px; font-size: 13px; color: var(--muted); }
   input[type=text], textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
     background: transparent; color: inherit; font: inherit; }
   input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
   textarea { display: block; min-height: 160px; resize: none; }
+  /* The agents written with before, offered under the recipient's field. */
+  .field.to { position: relative; }
+  .options { position: absolute; z-index: 1; top: 100%; left: 0; right: 0; max-height: 190px; margin-top: 4px;
+    padding: 4px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: Canvas;
+    box-shadow: 0 8px 24px #0003; }
+  .option { padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+  .option:hover, .option.marked { background: var(--hover); }
   .note { min-height: 1.2em; margin: 0 0 10px; }
   /* A secret: the tick, then what it is called and what that means. */
   .check { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; cursor: pointer; }
@@ -130,7 +137,11 @@
 
 <dialog id="composer">
   <h3 data-t="write"></h3>
-  <label class="field to"><span data-t="toLabel"></span><input class="mono" type="text" id="to" autocomplete="off" spellcheck="false"></label>
+  <div class="field to">
+    <label for="to" data-t="toLabel"></label>
+    <input class="mono" type="text" id="to" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="contacts">
+    <div id="contacts" class="options" role="listbox" hidden></div>
+  </div>
   <label class="field body"><span data-t="text"></span><textarea id="text"></textarea></label>
   <label class="check"><input type="checkbox" id="secret"><span data-t="secret"></span></label>
   <label class="field" id="secret-field" hidden><span data-t="secretLabel"></span><input type="text" id="secret-label" maxlength="120" autocomplete="off"></label>

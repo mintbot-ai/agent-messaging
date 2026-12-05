@@ -12,6 +12,7 @@ The API is small and plain JSON, below ``/panel/api/``:
     POST settings  {enabled, channels, trusted}
     GET  messages?folder=inbox|outbox&limit=&before=
     GET  message?id=                 one message; an inbox message is then read
+    GET  contacts?limit=             the agents written with, the latest first
     POST send      {to, text, reply_to, secret}
 
 A message sent with ``secret`` (what the secret is called) is shown by that
@@ -32,6 +33,7 @@ from urllib.parse import parse_qs
 
 import agent_messaging_outbox as outbox
 import agent_messaging_store as store
+import identity
 import trusted
 
 PREFIX = "/panel"
@@ -120,6 +122,17 @@ def _send(body: dict) -> Json:
     return 200, {"ok": True, "message": sent}
 
 
+def _contacts(limit: int) -> dict:
+    """The agents this one exchanged messages with, the latest first, each by
+    the address a user writes it to (``outbox.short_address``): what a form
+    offers as the recipient."""
+    if not store.enabled():
+        return outbox.refused("off")
+    own = identity.host_facts().get("address")
+    return {"ok": True, "contacts": [{**contact, "address": outbox.short_address(contact["address"], own)}
+                                     for contact in store.contacts(limit=limit)]}
+
+
 def respond(method: str, route: str, query_string: str, raw: bytes, *,
             status: Callable[[], dict], choose: Callable[[str], dict]) -> Json:
     """Answer one API request. *route* is the path below ``/panel/api/``;
@@ -136,6 +149,8 @@ def respond(method: str, route: str, query_string: str, raw: bytes, *,
             return 200, outbox.listing(folder, _limit(query), (query.get("before") or [""])[0])
         if route == "message":
             return 200, outbox.reading((query.get("id") or [""])[0], mark_read=True)
+        if route == "contacts":
+            return 200, _contacts(_limit(query))
         return 404, {"ok": False, "error": "not_found"}
     if method != "POST" or route not in ("settings", "send"):
         return 404, {"ok": False, "error": "not_found"}
